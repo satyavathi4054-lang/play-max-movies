@@ -16,6 +16,10 @@ jobs:
     name: Build PLAY MAX APK
     runs-on: ubuntu-latest
 
+    env:
+      ANDROID_HOME: /usr/local/lib/android/sdk
+      ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
+
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v4
@@ -26,42 +30,54 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
-
-      - name: Install Android SDK
+      - name: Install Android SDK Packages
+        shell: bash
         run: |
-          sdkmanager --install "platform-tools" "platforms;android-36" "build-tools;36.0.0"
+          set -euo pipefail
+
+          SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager 2>/dev/null | sort | tail -n 1)"
+
+          if [ -z "$SDKMANAGER" ]; then
+            echo "ERROR: Android sdkmanager not found"
+            exit 1
+          fi
+
+          yes | "$SDKMANAGER" --sdk_root="$ANDROID_HOME" --licenses || true
+
+          "$SDKMANAGER" --sdk_root="$ANDROID_HOME" \
+            "platform-tools" \
+            "platforms;android-36" \
+            "build-tools;36.0.0"
 
       - name: Setup Gradle 8.13
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.13'
 
-      - name: Extract User App ZIP
+      - name: Extract PLAY MAX User App ZIP
         id: source
         shell: bash
         run: |
           set -euo pipefail
 
-          ZIP="PLAY_MAX_USER_APP_FINAL_SOURCE.zip"
+          ZIP_FILE="PLAY_MAX_USER_APP_FINAL_SOURCE.zip"
 
-          if [ ! -f "$ZIP" ]; then
-            echo "ERROR: $ZIP not found in repository root"
+          if [ ! -f "$ZIP_FILE" ]; then
+            echo "ERROR: $ZIP_FILE not found in repository root"
             exit 1
           fi
 
           mkdir -p extracted
-          unzip -q "$ZIP" -d extracted
+          unzip -q "$ZIP_FILE" -d extracted
 
-          SETTINGS=$(find extracted -type f -name settings.gradle -print -quit)
+          SETTINGS_FILE="$(find extracted -type f -name settings.gradle -print -quit)"
 
-          if [ -z "$SETTINGS" ]; then
-            echo "ERROR: settings.gradle not found"
+          if [ -z "$SETTINGS_FILE" ]; then
+            echo "ERROR: settings.gradle not found inside ZIP"
             exit 1
           fi
 
-          PROJECT_DIR=$(dirname "$SETTINGS")
+          PROJECT_DIR="$(dirname "$SETTINGS_FILE")"
 
           if [ ! -f "$PROJECT_DIR/app/build.gradle" ]; then
             echo "ERROR: app/build.gradle not found"
@@ -73,6 +89,7 @@ jobs:
       - name: Build Debug APK
         run: |
           gradle --no-daemon \
+            --stacktrace \
             -p "${{ steps.source.outputs.project_dir }}" \
             :app:assembleDebug
 
