@@ -1,11 +1,11 @@
-name: PLAY MAX Android APK Build
+ name: PLAY MAX Android APK Build
 
 on:
   workflow_dispatch:
   push:
     paths:
-      - 'PLAY_MAX_BUGFIX_SOURCE_GITHUB_READY.zip'
-      - '.github/workflows/build-apk.yml'
+      - 'PLAY_MAX_Android_Source/**'
+      - '.github/workflows/android-build.yml'
 
 permissions:
   contents: read
@@ -13,12 +13,8 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
-    env:
-      ANDROID_HOME: /usr/local/lib/android/sdk
-      ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
-
     steps:
-      - name: Checkout
+      - name: Checkout source
         uses: actions/checkout@v4
 
       - name: Set up Java 17
@@ -27,54 +23,24 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      # Use the Android SDK already installed on the GitHub-hosted runner.
-      # Avoid setup-android here: its sdkmanager step failed trying to install
-      # the obsolete "tools" package.
-      - name: Accept Android SDK licenses and install required packages
-        shell: bash
-        run: |
-          set -euo pipefail
-          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
-          if [ ! -x "$SDKMANAGER" ]; then
-            SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager 2>/dev/null | sort | tail -n 1)"
-          fi
-          if [ -z "${SDKMANAGER:-}" ] || [ ! -x "$SDKMANAGER" ]; then
-            echo "Android sdkmanager was not found under $ANDROID_HOME"
-            exit 1
-          fi
-          yes | "$SDKMANAGER" --sdk_root="$ANDROID_HOME" --licenses || true
-          "$SDKMANAGER" --sdk_root="$ANDROID_HOME" \
-            "platform-tools" \
-            "platforms;android-36" \
-            "build-tools;36.0.0"
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
 
-      - name: Set up Gradle 8.13
+      - name: Install Android 36 SDK
+        run: sdkmanager 'platform-tools' 'platforms;android-36' 'build-tools;36.0.0'
+
+      - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.13'
 
-      - name: Extract PLAY MAX Source ZIP
-        id: source
-        shell: bash
-        run: |
-          set -euo pipefail
-          ZIP_FILE="PLAY_MAX_BUGFIX_SOURCE_GITHUB_READY.zip"
-          test -f "$ZIP_FILE" || { echo "Missing $ZIP_FILE in repository root"; exit 1; }
-          mkdir -p extracted
-          unzip -q "$ZIP_FILE" -d extracted
-          SETTINGS_FILE="$(find extracted -name settings.gradle -type f -print -quit)"
-          test -n "$SETTINGS_FILE" || { echo "settings.gradle not found inside ZIP"; exit 1; }
-          PROJECT_DIR="$(dirname "$SETTINGS_FILE")"
-          test -f "$PROJECT_DIR/app/build.gradle" || { echo "app/build.gradle not found in $PROJECT_DIR"; exit 1; }
-          echo "project_dir=$PROJECT_DIR" >> "$GITHUB_OUTPUT"
+      - name: Build debug APK
+        run: gradle --no-daemon -p PLAY_MAX_Android_Source :app:assembleDebug
 
-      - name: Build Debug APK
-        run: gradle --no-daemon -p "${{ steps.source.outputs.project_dir }}" :app:assembleDebug
-
-      - name: Upload APK
+      - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: PLAY-MAX-APK
-          path: extracted/**/app/build/outputs/apk/debug/*.apk
+          name: PLAY-MAX-USER-APK
+          path: PLAY_MAX_Android_Source/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
           retention-days: 14
