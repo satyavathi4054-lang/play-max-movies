@@ -1,18 +1,21 @@
  
-name: PLAY MAX User App Build
+name: PLAY MAX Android APK Build
 
 on:
   workflow_dispatch:
   push:
-    branches:
-      - main
+    paths:
+      - 'PLAY_MAX_BUGFIX_SOURCE_GITHUB_READY.zip'
+
+permissions:
+  contents: read
 
 jobs:
   build:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout Repository
+      - name: Checkout
         uses: actions/checkout@v4
 
       - name: Setup Java 17
@@ -21,29 +24,35 @@ jobs:
           distribution: temurin
           java-version: '17'
 
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.13'
 
-      - name: Check Source ZIP
+      - name: Extract PLAY MAX Source ZIP
+        id: source
+        shell: bash
         run: |
-          test -f PLAY_MAX_USER_APP_PREMIUM_WATCH_DIALOG_FIXED.zip
+          mkdir -p extracted
+          unzip -q PLAY_MAX_BUGFIX_SOURCE_GITHUB_READY.zip -d extracted
+          PROJECT_DIR=$(dirname "$(find extracted -name settings.gradle -print -quit)")
+          if [ -z "$PROJECT_DIR" ] || [ ! -f "$PROJECT_DIR/app/build.gradle" ]; then
+            echo "Android project not found inside ZIP"
+            exit 1
+          fi
+          echo "project_dir=$PROJECT_DIR" >> "$GITHUB_OUTPUT"
 
-      - name: Extract Updated Source
+      - name: Build Debug APK
         run: |
-          rm -rf PLAY_MAX_Android_Source
-          unzip -oq PLAY_MAX_USER_APP_PREMIUM_WATCH_DIALOG_FIXED.zip -d .
+          gradle --no-daemon -p "${{ steps.source.outputs.project_dir }}" :app:assembleDebug
 
-      - name: Build APK
-        run: |
-          gradle --no-daemon \
-            -p PLAY_MAX_Android_Source \
-            :app:assembleDebug
-
-      - name: Upload APK Artifact
+      - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: PLAY-MAX-USER-APK
-          path: PLAY_MAX_Android_Source/app/build/outputs/apk/debug/*.apk
+          name: PLAY-MAX-APK
+          path: extracted/**/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
+          retention-days: 14
