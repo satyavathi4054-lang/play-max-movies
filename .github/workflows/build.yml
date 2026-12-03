@@ -1,21 +1,23 @@
- name: PLAY MAX Android APK Build
+ 
+name: PLAY MAX USER APP APK BUILD
 
 on:
   workflow_dispatch:
   push:
-    branches:
-      - main
+    paths:
+      - 'PLAY_MAX_USER_APP_FINAL_SOURCE.zip'
+      - '.github/workflows/build.yml'
 
 permissions:
   contents: read
 
 jobs:
-  android-build:
+  build:
     name: Build PLAY MAX APK
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout repository
+      - name: Checkout Repository
         uses: actions/checkout@v4
 
       - name: Setup Java 17
@@ -27,22 +29,57 @@ jobs:
       - name: Setup Android SDK
         uses: android-actions/setup-android@v3
 
-      - name: Install Android SDK packages
+      - name: Install Android SDK
         run: |
-          sdkmanager "platform-tools" "platforms;android-36" "build-tools;36.0.0"
+          sdkmanager --install "platform-tools" "platforms;android-36" "build-tools;36.0.0"
 
-      - name: Setup Gradle
+      - name: Setup Gradle 8.13
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.13'
 
+      - name: Extract User App ZIP
+        id: source
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          ZIP="PLAY_MAX_USER_APP_FINAL_SOURCE.zip"
+
+          if [ ! -f "$ZIP" ]; then
+            echo "ERROR: $ZIP not found in repository root"
+            exit 1
+          fi
+
+          mkdir -p extracted
+          unzip -q "$ZIP" -d extracted
+
+          SETTINGS=$(find extracted -type f -name settings.gradle -print -quit)
+
+          if [ -z "$SETTINGS" ]; then
+            echo "ERROR: settings.gradle not found"
+            exit 1
+          fi
+
+          PROJECT_DIR=$(dirname "$SETTINGS")
+
+          if [ ! -f "$PROJECT_DIR/app/build.gradle" ]; then
+            echo "ERROR: app/build.gradle not found"
+            exit 1
+          fi
+
+          echo "project_dir=$PROJECT_DIR" >> "$GITHUB_OUTPUT"
+
       - name: Build Debug APK
         run: |
-          gradle --no-daemon -p PLAY_MAX_Android_Source :app:assembleDebug
+          gradle --no-daemon \
+            -p "${{ steps.source.outputs.project_dir }}" \
+            :app:assembleDebug
 
-      - name: Upload APK
+      - name: Upload PLAY MAX APK
         uses: actions/upload-artifact@v4
         with:
           name: PLAY-MAX-USER-APK
-          path: PLAY_MAX_Android_Source/app/build/outputs/apk/debug/*.apk
+          path: extracted/**/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
+          retention-days: 14
