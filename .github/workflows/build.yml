@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
   push:
     paths:
-      - 'PLAY_MAX_USER_APP_BANNER_PLAY_POSTER_IMDB_HD_FIX.zip'
+      - 'PLAY_MAX_USER_APP_BANNER_COLD_START_DETAILS_FIX-1.zip'
       - '.github/workflows/build.yml'
 
 permissions:
@@ -60,7 +60,7 @@ jobs:
         run: |
           set -euo pipefail
 
-          ZIP_FILE="PLAY_MAX_USER_APP_BANNER_PLAY_POSTER_IMDB_HD_FIX.zip"
+          ZIP_FILE="PLAY_MAX_USER_APP_BANNER_COLD_START_DETAILS_FIX-1.zip"
 
           if [ ! -f "$ZIP_FILE" ]; then
             echo "ERROR: $ZIP_FILE not found in repository root"
