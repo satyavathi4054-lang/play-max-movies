@@ -86,6 +86,16 @@ jobs:
 
           echo "project_dir=$PROJECT_DIR" >> "$GITHUB_OUTPUT"
 
+      - name: Enable AndroidX Compatibility
+        shell: bash
+        run: |
+          PROJECT_DIR="${{ steps.source.outputs.project_dir }}"
+          touch "$PROJECT_DIR/gradle.properties"
+
+          grep -qxF 'android.useAndroidX=true' "$PROJECT_DIR/gradle.properties" || echo 'android.useAndroidX=true' >> "$PROJECT_DIR/gradle.properties"
+
+          grep -qxF 'android.enableJetifier=true' "$PROJECT_DIR/gradle.properties" || echo 'android.enableJetifier=true' >> "$PROJECT_DIR/gradle.properties"
+
       - name: Build Debug APK
         run: |
           gradle --no-daemon \
