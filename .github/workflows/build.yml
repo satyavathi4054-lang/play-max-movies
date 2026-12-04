@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
   push:
     paths:
-      - 'PLAY_MAX_USER_APP_DIRECTOR_CAST_IMDB_VOTES_FIXED.zip'
+      - 'PLAY_MAX_USER_APP_DIRECTOR_CAST_IMDB_VOTES_FIXED_FULL_SOURCE.zip'
       - '.github/workflows/build.yml'
 
 permissions:
@@ -31,16 +31,10 @@ jobs:
           java-version: '17'
 
       - name: Install Android SDK Packages
-        shell: bash
         run: |
           set -euo pipefail
 
-          SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager 2>/dev/null | sort | tail -n 1)"
-
-          if [ -z "$SDKMANAGER" ]; then
-            echo "ERROR: Android sdkmanager not found"
-            exit 1
-          fi
+          SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | sort | tail -n 1)"
 
           yes | "$SDKMANAGER" --sdk_root="$ANDROID_HOME" --licenses || true
 
@@ -54,47 +48,41 @@ jobs:
         with:
           gradle-version: '8.13'
 
-      - name: Extract PLAY MAX User App ZIP
+      - name: Extract Full Source ZIP
         id: source
         shell: bash
         run: |
           set -euo pipefail
 
-          ZIP_FILE="PLAY_MAX_USER_APP_DIRECTOR_CAST_IMDB_VOTES_FIXED.zip"
+          ZIP_FILE="PLAY_MAX_USER_APP_DIRECTOR_CAST_IMDB_VOTES_FIXED_FULL_SOURCE.zip"
 
-          if [ ! -f "$ZIP_FILE" ]; then
-            echo "ERROR: $ZIP_FILE not found in repository root"
+          test -f "$ZIP_FILE" || {
+            echo "ERROR: Source ZIP not found"
             exit 1
-          fi
+          }
 
           mkdir -p extracted
           unzip -q "$ZIP_FILE" -d extracted
 
           SETTINGS_FILE="$(find extracted -type f -name settings.gradle -print -quit)"
 
-          if [ -z "$SETTINGS_FILE" ]; then
-            echo "ERROR: settings.gradle not found inside ZIP"
+          test -n "$SETTINGS_FILE" || {
+            echo "ERROR: settings.gradle missing"
             exit 1
-          fi
+          }
 
           PROJECT_DIR="$(dirname "$SETTINGS_FILE")"
 
-          if [ ! -f "$PROJECT_DIR/app/build.gradle" ]; then
-            echo "ERROR: app/build.gradle not found"
-            exit 1
-          fi
+          test -f "$PROJECT_DIR/app/build.gradle"
+          test -f "$PROJECT_DIR/app/src/main/AndroidManifest.xml"
+          test -f "$PROJECT_DIR/app/src/main/assets/index.html"
 
-          echo "project_dir=$PROJECT_DIR" >> "$GITHUB_OUTPUT"
-
-      - name: Enable AndroidX Compatibility
-        shell: bash
-        run: |
-          PROJECT_DIR="${{ steps.source.outputs.project_dir }}"
           touch "$PROJECT_DIR/gradle.properties"
 
-          grep -qxF 'android.useAndroidX=true' "$PROJECT_DIR/gradle.properties" || echo 'android.useAndroidX=true' >> "$PROJECT_DIR/gradle.properties"
+          grep -qxF 'android.useAndroidX=true' "$PROJECT_DIR/gradle.properties" || \
+            echo 'android.useAndroidX=true' >> "$PROJECT_DIR/gradle.properties"
 
-          grep -qxF 'android.enableJetifier=true' "$PROJECT_DIR/gradle.properties" || echo 'android.enableJetifier=true' >> "$PROJECT_DIR/gradle.properties"
+          echo "project_dir=$PROJECT_DIR" >> "$GITHUB_OUTPUT"
 
       - name: Build Debug APK
         run: |
