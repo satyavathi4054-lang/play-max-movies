@@ -23,7 +23,10 @@ class Media3Engine(context: Context, options: ArrayList<String> = arrayListOf())
 }
 
 class Media(private val engine: Media3Engine, val uri: Uri) {
-    internal val vlcMedia: VlcMedia = VlcMedia(engine.libVlc, uri)
+    internal val vlcMedia: VlcMedia = VlcMedia(engine.libVlc, uri).apply {
+        setHWDecoderEnabled(true, false)
+        addOption(":network-caching=1500")
+    }
     fun release() { vlcMedia.release() }
 }
 
@@ -34,6 +37,8 @@ class Media3Player(private val engine: Media3Engine) {
     data class TrackDescription(val id: Int, val name: String?)
     private val player = engine.createPlayer()
     private var attachedView: Media3VideoLayout? = null
+    private var viewsReady = false
+    private var playWhenAttached = false
 
     var media: Media? = null
         set(value) {
@@ -71,15 +76,36 @@ class Media3Player(private val engine: Media3Engine) {
 
     fun attachViews(video: Media3VideoLayout, @Suppress("UNUSED_PARAMETER") subtitles: Any?, @Suppress("UNUSED_PARAMETER") useTextureView: Boolean, @Suppress("UNUSED_PARAMETER") flags: Boolean) {
         attachedView = video
-        player.attachViews(video, null, true, false)
+        viewsReady = false
+        video.post {
+            fun attachWhenMeasured(attempt: Int) {
+                if (attachedView !== video) return
+                if (video.width <= 0 || video.height <= 0 || !video.isAttachedToWindow) {
+                    if (attempt < 20) video.postDelayed({ attachWhenMeasured(attempt + 1) }, 50L)
+                    return
+                }
+                runCatching {
+                    player.attachViews(video, null, false, false)
+                    viewsReady = true
+                    if (playWhenAttached) {
+                        playWhenAttached = false
+                        player.play()
+                    }
+                }
+            }
+            attachWhenMeasured(0)
+        }
     }
 
     fun detachViews() {
+        viewsReady = false
         runCatching { player.detachViews() }
         attachedView = null
     }
 
-    fun play() { player.play() }
+    fun play() {
+        if (viewsReady) player.play() else playWhenAttached = true
+    }
     fun pause() { player.pause() }
     fun stop() { player.stop() }
     fun release() {
@@ -127,7 +153,7 @@ gradle.write_text(s, encoding="utf-8")
 activity = kt / "MainActivity.kt"
 a = activity.read_text(encoding="utf-8")
 a = a.replace('arrayListOf("--network-caching=1200", "--avcodec-hw=any", "--no-spu", "--freetype-rel-fontsize=12")',
-              'arrayListOf("--network-caching=1500", "--freetype-rel-fontsize=12")')
+              'arrayListOf("--no-drop-late-frames", "--no-skip-frames", "--freetype-rel-fontsize=12")')
 a = a.replace("Media3 playback error:", "VLC playback error:")
 a = a.replace(
     "val controls = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(8), dp(4), dp(8), dp(6)); setBackgroundColor(0x99000000.toInt()) }",
