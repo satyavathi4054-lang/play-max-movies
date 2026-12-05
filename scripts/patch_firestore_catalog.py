@@ -164,7 +164,7 @@ body.profile-gate #onboarding { display: none !important; }
 body.profile-gate #profileGate { display: flex !important; z-index: 1100 !important; }
 """
 if "PLAY MAX startup screen visibility fix" not in s:
-    s = s.replace("</style>", boot_patch + "\\n</style>", 1)
+    s = s.replace("</style>", boot_patch + "\n</style>", 1)
 s = s.replace('<body>', '<body class="booting">', 1)
 s = s.replace(
     "function toOnboarding() {",
