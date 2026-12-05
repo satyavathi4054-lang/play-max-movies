@@ -71,7 +71,7 @@ class Media3Player(private val engine: Media3Engine) {
 
     fun attachViews(video: Media3VideoLayout, @Suppress("UNUSED_PARAMETER") subtitles: Any?, @Suppress("UNUSED_PARAMETER") useTextureView: Boolean, @Suppress("UNUSED_PARAMETER") flags: Boolean) {
         attachedView = video
-        player.attachViews(video, null, true, true)
+        player.attachViews(video, null, true, false)
     }
 
     fun detachViews() {
@@ -127,7 +127,7 @@ gradle.write_text(s, encoding="utf-8")
 activity = kt / "MainActivity.kt"
 a = activity.read_text(encoding="utf-8")
 a = a.replace('arrayListOf("--network-caching=1200", "--avcodec-hw=any", "--no-spu", "--freetype-rel-fontsize=12")',
-              'arrayListOf("--network-caching=1500", "--avcodec-hw=any", "--freetype-rel-fontsize=12")')
+              'arrayListOf("--network-caching=1500", "--freetype-rel-fontsize=12")')
 a = a.replace("Media3 playback error:", "VLC playback error:")
 a = a.replace(
     "val controls = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(8), dp(4), dp(8), dp(6)); setBackgroundColor(0x99000000.toInt()) }",
