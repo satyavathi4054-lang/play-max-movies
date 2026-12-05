@@ -95,6 +95,29 @@ jobs:
           # Render video through TextureView and apply clean Netflix-inspired controls.
           python3 scripts/patch_netflix_player_surface.py "$PROJECT_DIR"
 
+          # Force Matroska MIME for this catalog: stored playback URLs are extensionless MKV streams.
+          python3 - "$PROJECT_DIR/app/src/main/java/com/playmax/movies/Media3PlaybackFacade.kt" <<'PY'
+          import pathlib, sys
+          p = pathlib.Path(sys.argv[1])
+          s = p.read_text()
+          if "import androidx.media3.common.MimeTypes" not in s:
+              s = s.replace("import androidx.media3.common.MediaItem", "import androidx.media3.common.MediaItem\\nimport androidx.media3.common.MimeTypes")
+          old = "            player.setMediaItem(MediaItem.fromUri(value.uri))"
+          new = """            val item = MediaItem.Builder()
+                .setUri(value.uri)
+                .setMimeType(MimeTypes.VIDEO_MATROSKA)
+                .build()
+            Log.d("PLAY_MAX_MEDIA3", "Preparing Matroska stream URL")
+            player.setMediaItem(item)"""
+          if old in s:
+              s = s.replace(old, new)
+          elif ".setMimeType(MimeTypes.VIDEO_MATROSKA)" not in s:
+              raise SystemExit("Could not safely locate MediaItem setup in Media3PlaybackFacade.kt")
+          if "import android.util.Log" not in s:
+              s = s.replace("import androidx.media3.common.MimeTypes", "import androidx.media3.common.MimeTypes\\nimport android.util.Log")
+          p.write_text(s)
+          PY
+
           # Fix Kotlin/JVM property setter name clashes in the migration facade.
           python3 - "$PROJECT_DIR/app/src/main/java/com/playmax/movies/Media3PlaybackFacade.kt" <<'PY'
           import pathlib, sys
