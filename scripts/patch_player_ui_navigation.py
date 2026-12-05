@@ -139,5 +139,45 @@ new_back = '''    private fun handlePlayMaxBack() {
         handlePlayMaxBack()
     }'''
 kt = kt[:old_back.start()] + new_back + kt[old_back.end():]
+# Remove the abandoned second ExoPlayer controller only after confirming it is not
+# referenced by any other Kotlin source. MainActivity uses Media3Player facade.
+controller = project / "app/src/main/java/com/playmax/movies/PlayMaxExoPlayerController.kt"
+if controller.exists():
+    references = []
+    for source in (project / "app/src/main/java").rglob("*.kt"):
+        if source == controller:
+            continue
+        if "PlayMaxExoPlayerController" in source.read_text(encoding="utf-8"):
+            references.append(str(source))
+    if references:
+        raise SystemExit("Duplicate controller is referenced; refusing removal: " + ", ".join(references))
+    controller.unlink()
+
+# Keep the native video surface centered and bounded by the measured player rectangle.
+# PlayerView's FIT mode preserves aspect ratio and centers the picture in its viewport.
+s = facade.read_text(encoding="utf-8")
+s = s.replace(
+    'class Media3VideoLayout(context: Context) : PlayerView(context) {\n    init { useController = false }\n}',
+    '''class Media3VideoLayout(context: Context) : PlayerView(context) {
+    init {
+        useController = false
+        resizeMode = androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_FIT
+        setKeepContentOnPlayerReset(true)
+    }
+}'''
+)
+facade.write_text(s, encoding="utf-8")
+
+kt = kt.replace(
+    'playerOverlay.addView(video, FrameLayout.LayoutParams(-1, -1))',
+    'playerOverlay.addView(video, FrameLayout.LayoutParams(-1, -1, Gravity.CENTER))',
+    1
+)
+kt = kt.replace(
+    'FrameLayout.LayoutParams(dp(64), dp(64), Gravity.CENTER)',
+    'FrameLayout.LayoutParams(dp(64), dp(64), Gravity.CENTER)',
+    1
+)
 kt_path.write_text(kt, encoding="utf-8")
-print("Removed legacy HTML player HUD; unified native and hardware Back navigation.")
+print("Removed unused duplicate ExoPlayer controller; centered and bounded the single native Media3 surface.")
+
