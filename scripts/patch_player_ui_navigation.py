@@ -5,6 +5,7 @@ import re, sys
 project = Path(sys.argv[1])
 html_path = project / "app/src/main/assets/index.html"
 kt_path = project / "app/src/main/java/com/playmax/movies/MainActivity.kt"
+facade_path = project / "app/src/main/java/com/playmax/movies/Media3PlaybackFacade.kt"
 html = html_path.read_text(encoding="utf-8")
 kt = kt_path.read_text(encoding="utf-8")
 
@@ -155,7 +156,7 @@ if controller.exists():
 
 # Keep the native video surface centered and bounded by the measured player rectangle.
 # PlayerView's FIT mode preserves aspect ratio and centers the picture in its viewport.
-s = facade.read_text(encoding="utf-8")
+s = facade_path.read_text(encoding="utf-8")
 s = s.replace(
     'class Media3VideoLayout(context: Context) : PlayerView(context) {\n    init { useController = false }\n}',
     '''class Media3VideoLayout(context: Context) : PlayerView(context) {
@@ -166,7 +167,7 @@ s = s.replace(
     }
 }'''
 )
-facade.write_text(s, encoding="utf-8")
+facade_path.write_text(s, encoding="utf-8")
 
 kt = kt.replace(
     'playerOverlay.addView(video, FrameLayout.LayoutParams(-1, -1))',
