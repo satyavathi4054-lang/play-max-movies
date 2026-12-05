@@ -89,6 +89,9 @@ jobs:
           # Remove remaining demo IDs/sample media and wire Firestore IDs, real download URLs and episode URLs.
           python3 scripts/patch_runtime_bugs.py "$PROJECT_DIR/app/src/main/assets/index.html"
 
+          # Improve StreamTG HTTP compatibility and surface Media3 playback errors.
+          python3 scripts/patch_media3_stream_compat.py "$PROJECT_DIR"
+
           # Fix Kotlin/JVM property setter name clashes in the migration facade.
           python3 - "$PROJECT_DIR/app/src/main/java/com/playmax/movies/Media3PlaybackFacade.kt" <<'PY'
           import pathlib, sys
