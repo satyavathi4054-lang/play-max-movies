@@ -32,22 +32,40 @@ minimal_player = '''  <!-- Native PLAY MAX player anchor. Video and controls are
 '''
 html = html[:start] + minimal_player + html[end:]
 
-# Keep the native player bounds full-screen but prevent the WebView video/HUD
-# from drawing a second player on top of the Android PlayerView.
+# Keep the native player anchor inside Movie Details, not as a full-screen layer.
+# The Android PlayerView measures this exact inline rectangle through getBoundingClientRect().
 anchor = '  #playerView {'
 idx = html.find(anchor)
 if idx < 0:
     raise SystemExit("playerView CSS anchor not found")
 css_end = html.find('\n  }', idx) + 4
 html = html[:idx] + '''  #playerView {
-    position: fixed; inset: 0; width: 100vw; height: 100vh;
-    background: transparent; z-index: 450; display: none;
+    position: relative; inset: auto; width: 100%; height: auto; aspect-ratio: 16 / 9;
+    background: #000; z-index: auto; display: none;
     align-items: center; justify-content: center; overflow: hidden;
-    pointer-events: none;
+    pointer-events: none; margin: 0 0 14px;
   }
-  .player-box { position: relative; width: 100%; height: 100%; background: transparent; }
+  .player-box { position: relative; width: 100%; height: 100%; aspect-ratio: 16 / 9; background: #000; }
   #nfVideo, .player-bridge-state { display: none !important; }
 ''' + html[css_end:]
+
+# Keep the player element as a child of the Movie Details page. Preserve it
+# across details re-renders so playback stays in the same scrollable page.
+details_end = '''    <div class="grid-3">${similar.map(posterCardHTML).join('')}</div>
+    </div>
+  `;
+}'''
+if details_end not in html:
+    raise SystemExit("openDetails end anchor not found")
+html = html.replace(details_end, '''    <div class="grid-3">${similar.map(posterCardHTML).join('')}</div>
+    </div>
+  `;
+  const inlinePlayer = document.getElementById('playerView') || window.playMaxInlinePlayer;
+  if (inlinePlayer) {
+    window.playMaxInlinePlayer = inlinePlayer;
+    dv.insertBefore(inlinePlayer, dv.firstChild);
+  }
+}''', 1)
 
 # One navigation handler is shared by the Android hardware Back and the
 # details-page Back control. Player Back closes the player first, then details.
