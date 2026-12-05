@@ -101,7 +101,7 @@ jobs:
           p = pathlib.Path(sys.argv[1])
           s = p.read_text()
           if "import androidx.media3.common.MimeTypes" not in s:
-              s = s.replace("import androidx.media3.common.MediaItem", "import androidx.media3.common.MediaItem\\nimport androidx.media3.common.MimeTypes")
+              s = s.replace("import androidx.media3.common.MediaItem", "import androidx.media3.common.MediaItem" + chr(10) + "import androidx.media3.common.MimeTypes")
           old = "            player.setMediaItem(MediaItem.fromUri(value.uri))"
           new = """            val item = MediaItem.Builder()
                 .setUri(value.uri)
@@ -114,7 +114,7 @@ jobs:
           elif ".setMimeType(MimeTypes.VIDEO_MATROSKA)" not in s:
               raise SystemExit("Could not safely locate MediaItem setup in Media3PlaybackFacade.kt")
           if "import android.util.Log" not in s:
-              s = s.replace("import androidx.media3.common.MimeTypes", "import androidx.media3.common.MimeTypes\\nimport android.util.Log")
+              s = s.replace("import androidx.media3.common.MimeTypes", "import androidx.media3.common.MimeTypes" + chr(10) + "import android.util.Log")
           p.write_text(s)
           PY
 
