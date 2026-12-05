@@ -1,0 +1,126 @@
+#!/usr/bin/env python3
+from pathlib import Path
+import re, sys
+
+project = Path(sys.argv[1])
+html_path = project / "app/src/main/assets/index.html"
+kt_path = project / "app/src/main/java/com/playmax/movies/MainActivity.kt"
+html = html_path.read_text(encoding="utf-8")
+kt = kt_path.read_text(encoding="utf-8")
+
+# Replace the duplicate HTML/Netflix HUD with a geometry anchor and hidden bridge
+# state. The actual picture and all playback controls are rendered natively.
+start = html.find('  <!-- NETFLIX STYLE CINEMA PLAYER + EXOPLAYER INTENT -->')
+end = html.find('  <div id="sheetBackdrop"', start)
+if start < 0 or end < 0:
+    raise SystemExit("Legacy HTML player container anchors not found")
+minimal_player = '''  <!-- Native PLAY MAX player anchor. Video and controls are rendered by Android. -->
+  <div id="playerView">
+    <div class="player-box" id="playerBox">
+      <video id="nfVideo" playsinline></video>
+      <div class="player-bridge-state" hidden>
+        <span id="nfTitle"></span><span id="nfPlayBtn"></span>
+        <span id="nfCurTime"></span><span id="nfDurTime"></span>
+        <input id="nfSlider" type="range" min="0" max="100" value="0">
+        <span id="nfAudioLabel"></span><span id="nfQualLabel"></span>
+        <span id="nfSpeedChip"></span><span id="nfCaption"></span>
+      </div>
+    </div>
+  </div>
+
+'''
+html = html[:start] + minimal_player + html[end:]
+
+# Keep the native player bounds full-screen but prevent the WebView video/HUD
+# from drawing a second player on top of the Android PlayerView.
+anchor = '  #playerView {'
+idx = html.find(anchor)
+if idx < 0:
+    raise SystemExit("playerView CSS anchor not found")
+css_end = html.find('\n  }', idx) + 4
+html = html[:idx] + '''  #playerView {
+    position: fixed; inset: 0; width: 100vw; height: 100vh;
+    background: transparent; z-index: 450; display: none;
+    align-items: center; justify-content: center; overflow: hidden;
+    pointer-events: none;
+  }
+  .player-box { position: relative; width: 100%; height: 100%; background: transparent; }
+  #nfVideo, .player-bridge-state { display: none !important; }
+''' + html[css_end:]
+
+# One navigation handler is shared by the Android hardware Back and the
+# details-page Back control. Player Back closes the player first, then details.
+nav_js = '''
+window.playMaxHandleBack = function() {
+  const player = document.getElementById("playerView");
+  if (player && getComputedStyle(player).display !== "none") {
+    player.style.display = "none";
+    const video = document.getElementById("nfVideo");
+    if (video) { try { video.pause(); } catch (_) {} }
+    return "player";
+  }
+  const details = document.getElementById("detailsView");
+  if (details && getComputedStyle(details).display !== "none") {
+    details.style.display = "none";
+    return "details";
+  }
+  return "none";
+};
+'''
+if 'window.playMaxHandleBack = function()' not in html:
+    marker = 'function openPlayer(id)'
+    pos = html.find(marker)
+    if pos < 0: raise SystemExit("openPlayer JS anchor not found")
+    html = html[:pos] + nav_js + '\n' + html[pos:]
+
+html = html.replace('onclick="document.getElementById(\'detailsView\').style.display=\'none\'"',
+                    'onclick="window.playMaxHandleBack && window.playMaxHandleBack()"')
+# Existing close helper must no longer show the removed legacy player HUD.
+html = re.sub(r'function closeNfPlayer\(\)\s*\{.*?\n\}', 
+              'function closeNfPlayer() { if (window.playMaxHandleBack) window.playMaxHandleBack(); }',
+              html, count=1, flags=re.S)
+html_path.write_text(html, encoding="utf-8")
+
+# Add a native BACK action to the native control strip.
+old = '        row.addView(control("−10") { media3Player?.let { it.time = (it.time - 10000).coerceAtLeast(0) } })'
+new = '''        row.addView(control("BACK") { handlePlayMaxBack() })
+        row.addView(control("−10") { media3Player?.let { it.time = (it.time - 10000).coerceAtLeast(0) } })'''
+if old not in kt:
+    raise SystemExit("Native seek control anchor not found")
+kt = kt.replace(old, new, 1)
+
+# Route Android hardware Back through the same JS navigation state machine.
+old_back = re.search(r'    @Deprecated\("Deprecated in Android"\)\s+override fun onBackPressed\(\)\s*\{.*?\n    \}', kt, re.S)
+if not old_back:
+    raise SystemExit("onBackPressed block not found")
+new_back = '''    private fun handlePlayMaxBack() {
+        if (!::webView.isInitialized) {
+            if (::playerOverlay.isInitialized && playerOverlay.visibility == View.VISIBLE) stopInlineMedia3()
+            return
+        }
+        webView.evaluateJavascript("window.playMaxHandleBack ? window.playMaxHandleBack() : 'none'") { result ->
+            when (result?.trim('"')) {
+                "player" -> stopInlineMedia3()
+                "details" -> Unit
+                else -> if (!isFinishing) super@MainActivity.onBackPressed()
+            }
+        }
+    }
+
+    @Deprecated("Deprecated in Android")
+    override fun onBackPressed() {
+        if (customView != null) {
+            (window.decorView as? FrameLayout)?.removeView(customView)
+            customView = null
+            webView.visibility = View.VISIBLE
+            window.clearFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN)
+            requestedOrientation = previousRequestedOrientation
+            customViewCallback?.onCustomViewHidden()
+            customViewCallback = null
+            return
+        }
+        handlePlayMaxBack()
+    }'''
+kt = kt[:old_back.start()] + new_back + kt[old_back.end():]
+kt_path.write_text(kt, encoding="utf-8")
+print("Removed legacy HTML player HUD; unified native and hardware Back navigation.")
