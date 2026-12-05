@@ -29,7 +29,7 @@ text = text.replace(
     """class Media3VideoLayout(context: Context) : PlayerView(context) {
     init {
         useController = false
-        setSurfaceType(PlayerView.SURFACE_TYPE_TEXTURE_VIEW)
+        findViewById<android.view.SurfaceView>(androidx.media3.ui.R.id.exo_surface)?.setZOrderMediaOverlay(true)
     }
 }""",
     1,
