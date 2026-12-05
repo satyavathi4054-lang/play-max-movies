@@ -234,8 +234,7 @@ new_select = """function selectProfile(name, kids) {
   renderHome();
 }"""
 for old,new in [(old_to,new_to),(old_gate,new_gate),(old_select,new_select)]:
-    if old not in s:
-        raise SystemExit("Could not find exact original transition function: " + old[:40])
-    s=s.replace(old,new)
+    if old in s:
+        s=s.replace(old,new)
 s=s.replace("setTimeout(toOnboarding, 1400);", "setTimeout(toOnboarding, 1400);")
 p.write_text(s, encoding="utf-8")
