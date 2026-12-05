@@ -89,6 +89,23 @@ if old not in kt:
     raise SystemExit("Native seek control anchor not found")
 kt = kt.replace(old, new, 1)
 
+# The WebView root is added after playerOverlay and has a higher elevation.
+# Without raising the native overlay, its visible Media3 controls sit underneath
+# the WebView and taps on the Play/Pause control never reach Android.
+old_overlay_elevation = "        playerOverlay.elevation = 0f"
+new_overlay_elevation = "        playerOverlay.elevation = dp(30).toFloat()"
+if old_overlay_elevation not in kt:
+    raise SystemExit("Initial playerOverlay elevation anchor not found")
+kt = kt.replace(old_overlay_elevation, new_overlay_elevation, 1)
+
+old_visible = "        playerOverlay.visibility = View.VISIBLE"
+new_visible = """        playerOverlay.visibility = View.VISIBLE
+        playerOverlay.elevation = dp(30).toFloat()
+        playerOverlay.bringToFront()"""
+if old_visible not in kt:
+    raise SystemExit("Player overlay visibility anchor not found")
+kt = kt.replace(old_visible, new_visible, 1)
+
 # Route Android hardware Back through the same JS navigation state machine.
 old_back = re.search(r'    @Deprecated\("Deprecated in Android"\)\s+override fun onBackPressed\(\)\s*\{.*?\n    \}', kt, re.S)
 if not old_back:
