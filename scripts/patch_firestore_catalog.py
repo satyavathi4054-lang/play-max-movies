@@ -147,4 +147,25 @@ if cw_start >= 0:
     if cw_end >= 0:
         s = s[:cw_start] + s[cw_end:]
 # Keep Top 10 and Trending tied to Firestore CATALOG only; no sample array remains.
+# Keep the app shell hidden until onboarding/profile selection completes.
+boot_patch = '''
+<style id="playmax-boot-visibility-fix">
+body.booting header, body.booting #mainContent, body.booting #detailsView,
+body.booting #playerView, body.booting .bottom-nav, body.booting .notif-panel {
+  display: none !important;
+}
+#onboarding {
+  background-color: #08090d !important;
+  background-image: linear-gradient(180deg, rgba(5,5,7,.18), rgba(5,5,7,.88) 62%, #050507), radial-gradient(ellipse at 50% 28%, rgba(160,15,30,.42), transparent 62%) !important;
+  background-position: center; background-size: cover;
+}
+#splash { background: radial-gradient(circle at center, #38050a 0%, #050507 72%) !important; }
+</style>
+'''
+if 'playmax-boot-visibility-fix' not in s:
+    s = s.replace('</style>', boot_patch + '\n</style>', 1)
+if '<body>' in s:
+    s = s.replace('<body>', '<body class="booting">', 1)
+if "document.body.classList.remove('booting')" not in s:
+    s = s.replace("  currentProfile = { name, kids };", "  currentProfile = { name, kids };\n  document.body.classList.remove('booting');")
 p.write_text(s, encoding="utf-8")
