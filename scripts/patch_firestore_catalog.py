@@ -1,0 +1,131 @@
+#!/usr/bin/env python3
+from pathlib import Path
+import re, sys
+
+p = Path(sys.argv[1])
+s = p.read_text(encoding="utf-8")
+s = s.replace(
+    '<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>',
+    '<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>'
+)
+start = s.index('/* =========================================================\n   FIREBASE CONFIG PLACEHOLDER')
+end = s.index('\nlet currentProfile =', start)
+replacement = r'''/* PLAY MAX Admin app shares this Firebase project and Firestore schema. */
+const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyCj3S6RQ6wXwsIOKnyOwPeNnDCM-xNB_SI",
+  authDomain: "play-max-admin.firebaseapp.com",
+  projectId: "play-max-admin",
+  storageBucket: "play-max-admin.firebasestorage.app",
+  messagingSenderId: "522414568243",
+  appId: "1:522414568243:web:1157739854ab465be78446"
+};
+
+let CATALOG = [];
+let catalogLoadError = "";
+const FALLBACK_POSTER = "https://images.unsplash.com/photo-1485846234645-a62644f84728?w=600&q=80";
+const FALLBACK_PERSON = "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=300&q=80";
+
+function textValue(v, fallback = "") {
+  return v == null ? fallback : String(v);
+}
+function peopleList(v, role) {
+  const values = Array.isArray(v) ? v : textValue(v).split(",");
+  return values.map(x => typeof x === "object" ? x : ({name:String(x).trim(), role, photo:FALLBACK_PERSON}))
+    .filter(x => x && (x.name || x.director || x.cast))
+    .map(x => ({name:textValue(x.name || x.director || x.cast), role:textValue(x.role, role), photo:textValue(x.photo, FALLBACK_PERSON)}));
+}
+function normalizeContent(doc, episodes = []) {
+  const d = doc.data() || {};
+  const series = d.type === "series" || d.type === "webseries";
+  const languages = Array.isArray(d.languages) ? d.languages : [];
+  const genres = Array.isArray(d.genres) ? d.genres : [];
+  const audioLanguages = Array.isArray(d.audioLanguages) ? d.audioLanguages : [];
+  const subtitleLanguages = Array.isArray(d.subtitleLanguages) ? d.subtitleLanguages : [];
+  const cast = peopleList(d.cast, "Cast");
+  const director = peopleList(d.director, "Director")[0] || {name:"Not listed", photo:FALLBACK_PERSON};
+  const normalizedEpisodes = episodes.map(ep => ({
+    id: ep.id,
+    number: Number(ep.number) || 1,
+    ep: "E" + (Number(ep.number) || 1) + " • " + textValue(ep.title, "Episode"),
+    title: textValue(ep.title, "Episode"),
+    season: Number(ep.season) || Number(d.season) || 1,
+    dur: "",
+    url: textValue(ep.url),
+    thumb: textValue(d.poster, FALLBACK_POSTER)
+  }));
+  return {
+    id: doc.id,
+    title: textValue(d.title, "Untitled"),
+    year: textValue(d.year, ""),
+    type: series ? "Web Series" : "Movies",
+    genre: genres[0] || "Drama",
+    genres,
+    lang: languages[0] || "Not specified",
+    languages,
+    imdb: textValue(d.imdbRating, "N/A"),
+    imdbVotes: textValue(d.imdbVotes, ""),
+    quality: textValue(d.posterLabel, "HD"),
+    videoUrl: textValue(d.url, normalizedEpisodes[0]?.url || ""),
+    poster: textValue(d.poster, FALLBACK_POSTER),
+    banner: textValue(d.banner || d.poster, FALLBACK_POSTER),
+    director,
+    cast,
+    synopsis: textValue(d.description, ""),
+    audioLanguages,
+    audioTrackCount: Number(d.audioTrackCount) || audioLanguages.length,
+    subtitleLanguages,
+    subtitleTrackCount: Number(d.subtitleTrackCount) || subtitleLanguages.length,
+    downloadQualities: Array.isArray(d.downloadQualities) ? d.downloadQualities : [],
+    episodes: series && normalizedEpisodes.length ? normalizedEpisodes : null
+  };
+}
+
+async function initFirebaseCatalog() {
+  try {
+    if (!firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
+    const db = firebase.firestore();
+    const snap = await db.collection("content").get();
+    const docs = snap.docs.filter(doc => {
+      const t = (doc.data() || {}).type;
+      return t === "movie" || t === "series" || t === "webseries";
+    });
+    const loaded = [];
+    for (const doc of docs) {
+      const d = doc.data() || {};
+      let eps = [];
+      if (d.type === "series" || d.type === "webseries") {
+        const epSnap = await db.collection("content").doc(doc.id).collection("episodes").orderBy("number").get();
+        eps = epSnap.docs.map(ep => ({id:ep.id, ...ep.data()}));
+        if (!eps.length && d.url) eps = [{id:"legacy", number:Number(d.episodeNumber)||1, title:d.episodeTitle||"Episode 1", url:d.url, season:Number(d.season)||1}];
+      }
+      loaded.push(normalizeContent(doc, eps));
+    }
+    CATALOG = loaded;
+    if (CATALOG.length) {
+      currentStreamUrl = CATALOG.find(x => x.videoUrl)?.videoUrl || "";
+      if (activeTab === "home") renderHome();
+      else if (activeTab === "movies") renderGrid("Movies");
+      else if (activeTab === "series") renderGrid("Web Series");
+    } else {
+      catalogLoadError = "No Movies or Web Series found in Firestore content collection.";
+      toast(catalogLoadError);
+      if (activeTab === "home") renderHome();
+    }
+    console.log("PLAY MAX Firestore catalog loaded:", CATALOG.length);
+  } catch (e) {
+    catalogLoadError = e?.code === "permission-denied"
+      ? "Firestore read permission denied. Check public read rules for content and episodes."
+      : "Firestore catalog load failed: " + (e?.message || e);
+    console.error(catalogLoadError, e);
+    toast(catalogLoadError);
+  }
+}
+'''
+s = s[:start] + replacement + s[end:]
+s = s.replace('  const m = CATALOG.find(x => x.id === id) || CATALOG[0];\n  currentStreamUrl = m.videoUrl || CATALOG[0].videoUrl;',
+'''  const m = CATALOG.find(x => x.id === id);
+  if (!m) { toast("Movie not found in Firestore catalog."); return; }
+  currentStreamUrl = m.videoUrl || m.episodes?.[0]?.url || "";
+  if (!currentStreamUrl) { toast("No direct video URL is saved for this title."); return; }''')
+# If content catalog is empty, do not silently play demo sample data.
+p.write_text(s, encoding="utf-8")
