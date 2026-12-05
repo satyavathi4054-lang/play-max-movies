@@ -41,10 +41,7 @@ text = text.replace(
     1,
 )
 old = """class Media3VideoLayout(context: Context) : PlayerView(context) {
-    init {
-        useController = false
-        findViewById<android.view.SurfaceView>(androidx.media3.ui.R.id.exo_surface)?.setZOrderMediaOverlay(true)
-    }
+    init { useController = false }
 }"""
 new = """class Media3VideoLayout(context: Context) : FrameLayout(context) {
     private val playerView: PlayerView
