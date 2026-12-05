@@ -29,7 +29,7 @@ text = text.replace(
     """class Media3VideoLayout(context: Context) : PlayerView(context) {
     init {
         useController = false
-        setUseTextureView(true)
+        setSurfaceType(PlayerView.SURFACE_TYPE_TEXTURE_VIEW)
     }
 }""",
     1,
