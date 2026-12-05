@@ -147,25 +147,40 @@ if cw_start >= 0:
     if cw_end >= 0:
         s = s[:cw_start] + s[cw_end:]
 # Keep Top 10 and Trending tied to Firestore CATALOG only; no sample array remains.
-# Keep the app shell hidden until onboarding/profile selection completes.
-boot_patch = '''
-<style id="playmax-boot-visibility-fix">
-body.booting header, body.booting #mainContent, body.booting #detailsView,
-body.booting #playerView, body.booting .bottom-nav, body.booting .notif-panel {
-  display: none !important;
-}
-#onboarding {
-  background-color: #08090d !important;
-  background-image: linear-gradient(180deg, rgba(5,5,7,.18), rgba(5,5,7,.88) 62%, #050507), radial-gradient(ellipse at 50% 28%, rgba(160,15,30,.42), transparent 62%) !important;
-  background-position: center; background-size: cover;
-}
-#splash { background: radial-gradient(circle at center, #38050a 0%, #050507 72%) !important; }
-</style>
-'''
-if 'playmax-boot-visibility-fix' not in s:
-    s = s.replace('</style>', boot_patch + '\n</style>', 1)
-if '<body>' in s:
-    s = s.replace('<body>', '<body class="booting">', 1)
-if "document.body.classList.remove('booting')" not in s:
-    s = s.replace("  currentProfile = { name, kids };", "  currentProfile = { name, kids };\n  document.body.classList.remove('booting');")
+# Deterministic splash -> onboarding -> profile -> home visibility.
+boot_patch = """
+/* PLAY MAX startup screen visibility fix */
+body.booting #app > header,
+body.booting #app > #mainContent,
+body.booting #app > #detailsView,
+body.booting #app > #playerView,
+body.booting #app > .bottom-nav,
+body.booting #app > #notifPanel { display: none !important; }
+body.booting #splash { display: flex !important; opacity: 1 !important; z-index: 1200 !important; }
+body.onboarding #splash, body.profile-gate #splash { display: none !important; }
+body.onboarding #onboarding { display: flex !important; z-index: 1100 !important; }
+body.onboarding #profileGate { display: none !important; }
+body.profile-gate #onboarding { display: none !important; }
+body.profile-gate #profileGate { display: flex !important; z-index: 1100 !important; }
+"""
+if "PLAY MAX startup screen visibility fix" not in s:
+    s = s.replace("</style>", boot_patch + "\\n</style>", 1)
+s = s.replace('<body>', '<body class="booting">', 1)
+s = s.replace(
+    "function toOnboarding() {",
+    """function toOnboarding() {
+  document.body.classList.remove('booting');
+  document.body.classList.add('onboarding');"""
+)
+s = s.replace(
+    "function openProfileGate() {",
+    """function openProfileGate() {
+  document.body.classList.remove('onboarding');
+  document.body.classList.add('profile-gate');"""
+)
+s = s.replace(
+    "function selectProfile(name, kids) {",
+    """function selectProfile(name, kids) {
+  document.body.classList.remove('profile-gate');"""
+)
 p.write_text(s, encoding="utf-8")
