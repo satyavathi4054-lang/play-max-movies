@@ -22,8 +22,8 @@ for prop, value_type, jvm_name in (
 
 # Replace PlayerView/SurfaceView with a TextureView-backed native layer.
 # SurfaceView can sit above sibling Android controls and swallow the centered Play button.
-text = text.replace("import androidx.media3.ui.PlayerView\\n", "")
-text = text.replace("import androidx.media3.ui.AspectRatioFrameLayout\\n", "import android.view.TextureView\\nimport android.widget.FrameLayout\\nimport androidx.media3.ui.SubtitleView\\n")
+text = text.replace("import androidx.media3.ui.PlayerView\n", "")
+text = text.replace("import androidx.media3.ui.AspectRatioFrameLayout\n", "import android.view.TextureView\nimport android.widget.FrameLayout\nimport androidx.media3.ui.SubtitleView\n")
 old_view = """class Media3VideoLayout(context: Context) : PlayerView(context) {
     init { useController = false }
 }"""
