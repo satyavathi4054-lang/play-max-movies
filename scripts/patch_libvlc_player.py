@@ -20,6 +20,44 @@ for prop, value_type, jvm_name in (
     if annotation.strip() not in text:
         text = text.replace(declaration, annotation + declaration, 1)
 
+# Replace PlayerView/SurfaceView with a TextureView-backed native layer.
+# SurfaceView can sit above sibling Android controls and swallow the centered Play button.
+text = text.replace("import androidx.media3.ui.PlayerView\\n", "")
+text = text.replace("import androidx.media3.ui.AspectRatioFrameLayout\\n", "import android.view.TextureView\\nimport android.widget.FrameLayout\\nimport androidx.media3.ui.SubtitleView\\n")
+old_view = """class Media3VideoLayout(context: Context) : PlayerView(context) {
+    init { useController = false }
+}"""
+new_view = """class Media3VideoLayout(context: Context) : FrameLayout(context) {
+    private val textureView = TextureView(context)
+    private val subtitleView = SubtitleView(context)
+    var player: ExoPlayer? = null
+        set(value) {
+            field?.clearVideoTextureView(textureView)
+            field?.removeTextOutput(subtitleView)
+            field = value
+            value?.setVideoTextureView(textureView)
+            value?.addTextOutput(subtitleView)
+        }
+
+    init {
+        addView(textureView, FrameLayout.LayoutParams(
+            FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT
+        ))
+        addView(subtitleView, FrameLayout.LayoutParams(
+            FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT
+        ))
+        subtitleView.setBottomPaddingFraction(0.08f)
+    }
+
+    fun setResizeMode(@Suppress("UNUSED_PARAMETER") mode: Int) {
+        // TextureView follows the video bounds; overlay controls remain touchable.
+    }
+}"""
+if old_view not in text:
+    raise SystemExit("Expected Media3VideoLayout PlayerView block missing")
+text = text.replace(old_view, new_view, 1)
+text = text.replace("AspectRatioFrameLayout.RESIZE_MODE_ZOOM else AspectRatioFrameLayout.RESIZE_MODE_FIT", "0 else 0")
+
 if "androidx.media3.exoplayer.ExoPlayer" not in text:
     raise SystemExit("Expected AndroidX Media3 ExoPlayer implementation not found")
 if "org.videolan" in text.lower() or "libvlc" in text.lower():
