@@ -89,48 +89,9 @@ jobs:
           # Remove remaining demo IDs/sample media and wire Firestore IDs, real download URLs and episode URLs.
           python3 scripts/patch_runtime_bugs.py "$PROJECT_DIR/app/src/main/assets/index.html"
 
-          # Improve StreamTG HTTP compatibility and surface Media3 playback errors.
-          python3 scripts/patch_media3_stream_compat.py "$PROJECT_DIR"
-
-          # Render video through TextureView and apply clean Netflix-inspired controls.
-          python3 scripts/patch_netflix_player_surface.py "$PROJECT_DIR"
-
-          # Force Matroska MIME for this catalog: stored playback URLs are extensionless MKV streams.
-          python3 - "$PROJECT_DIR/app/src/main/java/com/playmax/movies/Media3PlaybackFacade.kt" <<'PY'
-          import pathlib, sys
-          p = pathlib.Path(sys.argv[1])
-          s = p.read_text()
-          if "import androidx.media3.common.MimeTypes" not in s:
-              s = s.replace("import androidx.media3.common.MediaItem", "import androidx.media3.common.MediaItem" + chr(10) + "import androidx.media3.common.MimeTypes")
-          old = "            player.setMediaItem(MediaItem.fromUri(value.uri))"
-          new = """            val item = MediaItem.Builder()
-                .setUri(value.uri)
-                .setMimeType(MimeTypes.VIDEO_MATROSKA)
-                .build()
-            Log.d("PLAY_MAX_MEDIA3", "Preparing Matroska stream URL")
-            player.setMediaItem(item)"""
-          if old in s:
-              s = s.replace(old, new)
-          elif ".setMimeType(MimeTypes.VIDEO_MATROSKA)" not in s:
-              raise SystemExit("Could not safely locate MediaItem setup in Media3PlaybackFacade.kt")
-          if "import android.util.Log" not in s:
-              s = s.replace("import androidx.media3.common.MimeTypes", "import androidx.media3.common.MimeTypes" + chr(10) + "import android.util.Log")
-          p.write_text(s)
-          PY
-
-          # Fix Kotlin/JVM property setter name clashes in the migration facade.
-          python3 - "$PROJECT_DIR/app/src/main/java/com/playmax/movies/Media3PlaybackFacade.kt" <<'PY'
-          import pathlib, sys
-          p = pathlib.Path(sys.argv[1])
-          s = p.read_text()
-          s = s.replace('    var rate: Float', '    @set:JvmName("setRateProperty")\n    var rate: Float')
-          s = s.replace('    var audioTrack: Int', '    @set:JvmName("setAudioTrackProperty")\n    var audioTrack: Int')
-          s = s.replace('    var spuTrack: Int', '    @set:JvmName("setSpuTrackProperty")\n    var spuTrack: Int')
-          p.write_text(s)
-          if 'Platform declaration clash' in s:
-              raise SystemExit('setter annotation patch did not apply')
-          p.write_text(s)
-          PY
+          # Switch the native playback facade to official stable VideoLAN LibVLC 3.7.8.
+          # Existing MainActivity bridge, overlay controls, lifecycle and Firestore catalog remain.
+          python3 scripts/patch_libvlc_player.py "$PROJECT_DIR"
 
           # Remove the optional external-player button and its complete handler safely.
           python3 - "$PROJECT_DIR/app/src/main/assets/index.html" <<'PY'
