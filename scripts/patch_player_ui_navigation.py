@@ -68,7 +68,7 @@ window.playMaxHandleBack = function() {
 };
 '''
 if 'window.playMaxHandleBack = function()' not in html:
-    marker = re.search(r'function\\s+openPlayer\\s*\\(', html)
+    marker = re.search(r'function\s+openPlayer\s*\(', html)
     pos = marker.start() if marker else -1
     if pos < 0: raise SystemExit("openPlayer JS anchor not found")
     html = html[:pos] + nav_js + '\n' + html[pos:]
