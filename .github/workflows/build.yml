@@ -96,6 +96,16 @@ jobs:
           p.write_text(s)
           PY
 
+          # Keep ExoPlayer embedded as the native video surface; never expose an external-player button.
+          python3 - "$PROJECT_DIR/app/src/main/assets/index.html" <<'PY'
+          import pathlib, re, sys
+          p = pathlib.Path(sys.argv[1])
+          s = p.read_text()
+          s = re.sub(r'^[ \\t]*<button class="nf-chip exo-btn" onclick="openInExoPlayer\\(\\)">.*?</button>\\s*\\n', '', s, flags=re.M)
+          s = re.sub(r'\\nfunction openInExoPlayer\\(\\) \\{.*?\\n\\}\\n(?=function closeNfPlayer\\()', '\\n', s, flags=re.S)
+          p.write_text(s)
+          PY
+
           echo "project_dir=$PROJECT_DIR" >> "$GITHUB_OUTPUT"
 
       - name: Build Debug APK
