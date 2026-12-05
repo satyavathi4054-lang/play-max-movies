@@ -87,9 +87,12 @@ jobs:
           import pathlib, sys
           p = pathlib.Path(sys.argv[1])
           s = p.read_text()
-          s = s.replace('set(value) { setRate(value) }', 'set(value) { if (value in 0.25f..4f) player.setPlaybackSpeed(value) }')
-          s = s.replace('set(value) { setAudioTrack(value) }', 'set(value) { selectTrack(C.TRACK_TYPE_AUDIO, value) }')
-          s = s.replace('set(value) { setSpuTrack(value) }', 'set(value) { selectTrack(C.TRACK_TYPE_TEXT, value) }')
+          s = s.replace('    var rate: Float', '    @set:JvmName("setRateProperty")\\n    var rate: Float')
+          s = s.replace('    var audioTrack: Int', '    @set:JvmName("setAudioTrackProperty")\\n    var audioTrack: Int')
+          s = s.replace('    var spuTrack: Int', '    @set:JvmName("setSpuTrackProperty")\\n    var spuTrack: Int')
+          p.write_text(s)
+          if 'Platform declaration clash' in s:
+              raise SystemExit('setter annotation patch did not apply')
           p.write_text(s)
           PY
 
