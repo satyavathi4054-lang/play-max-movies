@@ -100,13 +100,18 @@ jobs:
           p.write_text(s)
           PY
 
-          # Keep ExoPlayer embedded as the native video surface; never expose an external-player button.
+          # Remove the optional external-player chip without regex parsing.
           python3 - "$PROJECT_DIR/app/src/main/assets/index.html" <<'PY'
-          import pathlib, re, sys
+          import pathlib, sys
           p = pathlib.Path(sys.argv[1])
-          s = p.read_text()
-          s = re.sub(r'^[ \\t]*<button class="nf-chip exo-btn" onclick="openInExoPlayer\\(\\)">.*?</button>\\s*\\n', '', s, flags=re.M)
-          s = re.sub(r'\\nfunction openInExoPlayer\\(\\) \\{.*?\\n\\}\\n(?=function closeNfPlayer\\()', '\\n', s, flags=re.S)
+          lines = p.read_text().splitlines()
+          lines = [line for line in lines if 'exo-btn' not in line and 'openInExoPlayer()' not in line]
+          s = "\\n".join(lines) + "\\n"
+          a = s.find("function openInExoPlayer()")
+          if a >= 0:
+              b = s.find("\\n}", a)
+              if b >= 0:
+                  s = s[:a] + s[b+2:]
           p.write_text(s)
           PY
 
