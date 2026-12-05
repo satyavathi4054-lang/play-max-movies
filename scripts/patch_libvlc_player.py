@@ -8,9 +8,13 @@ text = facade.read_text(encoding="utf-8")
 
 # Keep ExoPlayer's explicit track-selection methods, but give Kotlin property
 # setters distinct JVM names so they do not collide during compilation.
-for prop, jvm_name in (("audioTrack", "setAudioTrackProperty"), ("spuTrack", "setSpuTrackProperty")):
+for prop, value_type, jvm_name in (
+    ("rate", "Float", "setRateProperty"),
+    ("audioTrack", "Int", "setAudioTrackProperty"),
+    ("spuTrack", "Int", "setSpuTrackProperty"),
+):
     annotation = f'    @set:JvmName("{jvm_name}")\n'
-    declaration = f"    var {prop}: Int"
+    declaration = f"    var {prop}: {value_type}"
     if declaration not in text:
         raise SystemExit(f"Media3 {prop} property declaration missing")
     if annotation.strip() not in text:
