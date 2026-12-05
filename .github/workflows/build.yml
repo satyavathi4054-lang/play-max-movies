@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
   push:
     paths:
-      - 'PLAY_MAX_USER_APP_PREMIUM_FIXED_PLAYER_REDESIGN-1.zip'
+      - 'PLAY_MAX_USER_APP_PREMIUM_FIXED_PLAYER_REDESIGN.zip'
       - '.github/workflows/build.yml'
 
 permissions:
@@ -54,7 +54,7 @@ jobs:
         run: |
           set -euo pipefail
 
-          ZIP_FILE="PLAY_MAX_USER_APP_PREMIUM_FIXED_PLAYER_REDESIGN-1.zip"
+          ZIP_FILE="PLAY_MAX_USER_APP_PREMIUM_FIXED_PLAYER_REDESIGN.zip"
 
           test -f "$ZIP_FILE" || {
             echo "ERROR: Source ZIP not found"
