@@ -92,6 +92,9 @@ jobs:
           # Improve StreamTG HTTP compatibility and surface Media3 playback errors.
           python3 scripts/patch_media3_stream_compat.py "$PROJECT_DIR"
 
+          # Render video through TextureView and apply clean Netflix-inspired controls.
+          python3 scripts/patch_netflix_player_surface.py "$PROJECT_DIR"
+
           # Fix Kotlin/JVM property setter name clashes in the migration facade.
           python3 - "$PROJECT_DIR/app/src/main/java/com/playmax/movies/Media3PlaybackFacade.kt" <<'PY'
           import pathlib, sys
