@@ -141,9 +141,9 @@ if notif_start >= 0:
     notif_end = s.find('  <main id="mainContent">', notif_start)
     if notif_end >= 0:
         s = s[:notif_start] + s[notif_end:]
-cw_start = s.find('    <div class="section">\\n      <div class="sec-title"><span class="sec-heading-3d">Continue Watching</span></div>')
+cw_start = s.find('    <div class="section">\n      <div class="sec-title"><span class="sec-heading-3d">Continue Watching</span></div>')
 if cw_start >= 0:
-    cw_end = s.find('    <div class="section">\\n      <div class="sec-title"><span class="sec-heading-3d">Trending Now</span></div>', cw_start)
+    cw_end = s.find('    <div class="section">\n      <div class="sec-title"><span class="sec-heading-3d">Trending Now</span></div>', cw_start)
     if cw_end >= 0:
         s = s[:cw_start] + s[cw_end:]
 # Keep Top 10 and Trending tied to Firestore CATALOG only; no sample array remains.
