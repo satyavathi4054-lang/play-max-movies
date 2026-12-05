@@ -20,20 +20,50 @@ for prop, value_type, jvm_name in (
     if annotation.strip() not in text:
         text = text.replace(declaration, annotation + declaration, 1)
 
-# Keep the Media3 PlayerView but force TextureView rendering. This preserves
-# PlayerView subtitle handling while preventing SurfaceView from covering controls.
+# Inflate PlayerView from XML so Media3 reads surface_type during construction.
+# PlayerView does not expose a public runtime setSurfaceType method.
+layout_dir = root / "app/src/main/res/layout"
+layout_dir.mkdir(parents=True, exist_ok=True)
+(layout_dir / "playmax_media3_player_view.xml").write_text('''<?xml version="1.0" encoding="utf-8"?>
+<androidx.media3.ui.PlayerView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/playmax_media3_player"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    app:surface_type="texture_view"
+    app:use_controller="false"
+    app:resize_mode="fit" />
+''', encoding="utf-8")
+
 text = text.replace(
-    """class Media3VideoLayout(context: Context) : PlayerView(context) {
-    init { useController = false }
-}""",
-    """class Media3VideoLayout(context: Context) : PlayerView(context) {
+    "import android.net.Uri",
+    "import android.net.Uri\\nimport android.view.LayoutInflater\\nimport android.widget.FrameLayout\\nimport androidx.media3.common.Player",
+    1,
+)
+old = """class Media3VideoLayout(context: Context) : PlayerView(context) {
     init {
         useController = false
         findViewById<android.view.SurfaceView>(androidx.media3.ui.R.id.exo_surface)?.setZOrderMediaOverlay(true)
     }
-}""",
-    1,
-)
+}"""
+new = """class Media3VideoLayout(context: Context) : FrameLayout(context) {
+    private val playerView: PlayerView
+    init {
+        LayoutInflater.from(context).inflate(R.layout.playmax_media3_player_view, this, true)
+        playerView = findViewById(R.id.playmax_media3_player)
+        playerView.useController = false
+    }
+    var player: Player?
+        get() = playerView.player
+        set(value) { playerView.player = value }
+    var useController: Boolean
+        get() = playerView.useController
+        set(value) { playerView.useController = value }
+    fun setResizeMode(mode: Int) { playerView.resizeMode = mode }
+}"""
+if old not in text:
+    raise SystemExit("Media3VideoLayout block missing; refusing unsafe patch")
+text = text.replace(old, new, 1)
 
 if "androidx.media3.exoplayer.ExoPlayer" not in text:
     raise SystemExit("Expected AndroidX Media3 ExoPlayer implementation not found")
