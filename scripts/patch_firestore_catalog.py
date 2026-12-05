@@ -237,4 +237,31 @@ for old,new in [(old_to,new_to),(old_gate,new_gate),(old_select,new_select)]:
     if old in s:
         s=s.replace(old,new)
 s=s.replace("setTimeout(toOnboarding, 1400);", "setTimeout(toOnboarding, 1400);")
+
+# Force profile picker layout with inline styles so it remains usable even if
+# a WebView stylesheet fails to apply.
+profile_js = r"""
+function openProfileGate() {
+  const splash = document.getElementById('splash');
+  const onboarding = document.getElementById('onboarding');
+  const gate = document.getElementById('profileGate');
+  if (splash) splash.style.display = 'none';
+  if (onboarding) onboarding.style.display = 'none';
+  if (!gate) return;
+  gate.style.cssText = 'position:fixed;inset:0;z-index:2000;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:#08090d;color:#fff;text-align:center;box-sizing:border-box;overflow:auto;';
+  const grid = gate.querySelector('.profiles-grid');
+  if (grid) grid.style.cssText = 'display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;width:100%;max-width:300px;margin:24px auto 0;box-sizing:border-box;';
+  gate.querySelectorAll('.profile-card').forEach(card => {
+    card.style.cssText = 'display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:0;padding:16px 10px;background:#17171d;border:1px solid #444;border-radius:18px;color:#fff;text-align:center;box-sizing:border-box;';
+    const avatar = card.querySelector('.profile-avatar');
+    if (avatar) avatar.style.cssText = 'display:block;width:68px;height:68px;max-width:68px;max-height:68px;border-radius:20px;object-fit:cover;margin:0 auto 10px;border:2px solid rgba(255,255,255,.4);';
+  });
+  document.body.classList.remove('booting', 'onboarding');
+  document.body.classList.add('profile-gate');
+}
+"""
+import re
+s, n = re.subn(r'function openProfileGate\(\)\s*\{.*?\n\}', lambda m: profile_js.strip(), s, count=1, flags=re.S)
+if n == 0:
+    s = s.replace('</script>', profile_js + '\n</script>', 1)
 p.write_text(s, encoding="utf-8")
