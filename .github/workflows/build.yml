@@ -119,6 +119,14 @@ jobs:
             -p "${{ steps.source.outputs.project_dir }}" \
             :app:assembleDebug
 
+      - name: Upload inspected Android source archive
+        uses: actions/upload-artifact@v4
+        with:
+          name: PLAY-MAX-ANDROID-SOURCE
+          path: PLAY_MAX_MEDIA3_EXOPLAYER_NATIVE_MIGRATION_SOURCE.zip
+          if-no-files-found: error
+          retention-days: 2
+
       - name: Upload PLAY MAX APK
         uses: actions/upload-artifact@v4
         with:
