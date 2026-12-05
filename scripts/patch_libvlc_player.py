@@ -177,5 +177,18 @@ old = """            background = android.graphics.drawable.GradientDrawable().a
 a = a.replace(old, "            background = null\n            elevation = 0f", 1)
 a = a.replace("FrameLayout.LayoutParams(dp(64), dp(64), Gravity.CENTER)",
               "FrameLayout.LayoutParams(dp(72), dp(72), Gravity.CENTER)", 1)
+# Fix native video overlay stacking: the WebView root was elevated above the player overlay.
+# Keep the app UI below, and the native video layer above it in the same FrameLayout.
+old_stack = '''        rootFrame.addView(playerOverlay, FrameLayout.LayoutParams(1, 1))
+        root.elevation = dp(1).toFloat()
+        playerOverlay.elevation = 0f
+        rootFrame.addView(root, FrameLayout.LayoutParams(-1, -1))'''
+new_stack = '''        root.elevation = 0f
+        rootFrame.addView(root, FrameLayout.LayoutParams(-1, -1))
+        playerOverlay.elevation = dp(20).toFloat()
+        rootFrame.addView(playerOverlay, FrameLayout.LayoutParams(1, 1))'''
+if old_stack not in a:
+    raise SystemExit("Expected rootFrame/playerOverlay stacking block was not found; refusing to patch.")
+a = a.replace(old_stack, new_stack, 1)
 activity.write_text(a, encoding="utf-8")
 print("LibVLC 3.7.8 adapter applied.")
