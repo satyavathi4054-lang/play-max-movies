@@ -190,5 +190,59 @@ new_stack = '''        root.elevation = 0f
 if old_stack not in a:
     raise SystemExit("Expected rootFrame/playerOverlay stacking block was not found; refusing to patch.")
 a = a.replace(old_stack, new_stack, 1)
+# Correct Android Back ordering for SPA details and native player.
+a = a.replace(
+    """    @Deprecated("Deprecated in Android")
+    override fun onBackPressed() {
+        // PLAY MAX has only two navigation layers: Home and Movie Details.
+        // When Movie Details is open, let its WebView history popstate handler
+        // close the whole details page and stop the native Media3 overlay together.
+        if (customView != null) {
+            (window.decorView as? FrameLayout)?.removeView(customView)
+            customView = null
+            webView.visibility = View.VISIBLE
+            window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_FULLSCREEN)
+            requestedOrientation = previousRequestedOrientation
+            customViewCallback?.onCustomViewHidden()
+            customViewCallback = null
+        } else if (::webView.isInitialized && webView.canGoBack()) {
+            webView.goBack()
+        } else if (::playerOverlay.isInitialized && playerOverlay.visibility == View.VISIBLE) {
+            stopInlineMedia3()
+        } else {
+            super.onBackPressed()
+        }
+    }""",
+    """    @Deprecated("Deprecated in Android")
+    override fun onBackPressed() {
+        // Back order: fullscreen -> native player -> SPA Movie Details -> WebView history -> exit.
+        if (customView != null) {
+            (window.decorView as? FrameLayout)?.removeView(customView)
+            customView = null
+            webView.visibility = View.VISIBLE
+            window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_FULLSCREEN)
+            requestedOrientation = previousRequestedOrientation
+            customViewCallback?.onCustomViewHidden()
+            customViewCallback = null
+            return
+        }
+        if (::playerOverlay.isInitialized && playerOverlay.visibility == View.VISIBLE) {
+            stopInlineMedia3()
+            return
+        }
+        if (::webView.isInitialized) {
+            webView.evaluateJavascript(
+                "(function(){var d=document.getElementById('detailsView');if(d&&getComputedStyle(d).display!=='none'){d.style.display='none';return true;}return false;})()"
+            ) { result ->
+                if (result != "true") {
+                    if (webView.canGoBack()) webView.goBack() else super@MainActivity.onBackPressed()
+                }
+            }
+            return
+        }
+        super.onBackPressed()
+    }"""
+)
+
 activity.write_text(a, encoding="utf-8")
 print("LibVLC 3.7.8 adapter applied.")
