@@ -86,6 +86,9 @@ jobs:
           # Replace the demo RTDB catalog with the Admin App Firestore content schema.
           python3 scripts/patch_firestore_catalog.py "$PROJECT_DIR/app/src/main/assets/index.html"
 
+          # Remove remaining demo IDs/sample media and wire Firestore IDs, real download URLs and episode URLs.
+          python3 scripts/patch_runtime_bugs.py "$PROJECT_DIR/app/src/main/assets/index.html"
+
           # Fix Kotlin/JVM property setter name clashes in the migration facade.
           python3 - "$PROJECT_DIR/app/src/main/java/com/playmax/movies/Media3PlaybackFacade.kt" <<'PY'
           import pathlib, sys
