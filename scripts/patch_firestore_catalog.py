@@ -183,4 +183,59 @@ s = s.replace(
     """function selectProfile(name, kids) {
   document.body.classList.remove('profile-gate');"""
 )
+# Replace the three real startup transition functions; do not rely on CSS state only.
+old_to = """function toOnboarding() {
+  const sp = document.getElementById('splash');
+  if (!sp || sp.style.display === 'none') return;
+  sp.style.opacity = '0';
+  setTimeout(() => {
+    sp.style.display = 'none';
+    document.getElementById('onboarding').style.display = 'flex';
+  }, 420);
+}"""
+new_to = """function toOnboarding() {
+  const sp = document.getElementById('splash');
+  const ob = document.getElementById('onboarding');
+  const pg = document.getElementById('profileGate');
+  if (sp) { sp.style.display = 'none'; sp.style.opacity = '0'; }
+  if (pg) pg.style.display = 'none';
+  if (ob) { ob.style.display = 'flex'; ob.style.visibility = 'visible'; }
+  document.body.classList.remove('booting', 'profile-gate');
+  document.body.classList.add('onboarding');
+}"""
+old_gate = """function openProfileGate() {
+  document.getElementById('onboarding').style.display = 'none';
+  document.getElementById('profileGate').style.display = 'flex';
+}"""
+new_gate = """function openProfileGate() {
+  const sp = document.getElementById('splash');
+  const ob = document.getElementById('onboarding');
+  const pg = document.getElementById('profileGate');
+  if (sp) sp.style.display = 'none';
+  if (ob) ob.style.display = 'none';
+  if (pg) { pg.style.display = 'flex'; pg.style.visibility = 'visible'; }
+  document.body.classList.remove('booting', 'onboarding');
+  document.body.classList.add('profile-gate');
+}"""
+old_select = """function selectProfile(name, kids) {
+  currentProfile = { name, kids };
+  document.getElementById('profileGate').style.display = 'none';
+  toast(`Welcome, ${name}!`);
+  renderHome();
+}"""
+new_select = """function selectProfile(name, kids) {
+  currentProfile = { name, kids };
+  ['splash', 'onboarding', 'profileGate'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.style.display = 'none';
+  });
+  document.body.classList.remove('booting', 'onboarding', 'profile-gate');
+  toast(`Welcome, ${name}!`);
+  renderHome();
+}"""
+for old,new in [(old_to,new_to),(old_gate,new_gate),(old_select,new_select)]:
+    if old not in s:
+        raise SystemExit("Could not find exact original transition function: " + old[:40])
+    s=s.replace(old,new)
+s=s.replace("setTimeout(toOnboarding, 1400);", "setTimeout(toOnboarding, 1400);")
 p.write_text(s, encoding="utf-8")
