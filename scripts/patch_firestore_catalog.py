@@ -8,6 +8,13 @@ s = s.replace(
     '<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>',
     '<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>'
 )
+s = s.replace('let currentStreamUrl = CATALOG[0].videoUrl;', 'let currentStreamUrl = "";')
+s = s.replace('function renderHome() {\n  const list =', '''function renderHome() {
+  if (!CATALOG.length) {
+    document.getElementById('mainContent').innerHTML = '<div class="section"><div class="sec-title">PLAY MAX</div><p style="padding:24px;color:#aaa">Loading movies from Firestore…</p></div>';
+    return;
+  }
+  const list =''')
 start = s.index('/* =========================================================\n   FIREBASE CONFIG PLACEHOLDER')
 end = s.index('\nlet currentProfile =', start)
 replacement = r'''/* PLAY MAX Admin app shares this Firebase project and Firestore schema. */
