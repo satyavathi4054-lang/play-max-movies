@@ -54,6 +54,53 @@ s = once(
                 Log.d("PLAY_MAX_MEDIA3", "Playback state changed: " + playbackState)
             }
         })
+        player.addAnalyticsListener(object : AnalyticsListener {
+            override fun onLoadCompleted(
+                eventTime: AnalyticsListener.EventTime,
+                loadEventInfo: androidx.media3.exoplayer.source.LoadEventInfo,
+                mediaLoadData: androidx.media3.exoplayer.source.MediaLoadData
+            ) {
+                val headers = loadEventInfo.responseHeaders
+                val selected = headers.filterKeys { key ->
+                    key != null && key.lowercase() in setOf(
+                        "content-type", "content-length", "content-range",
+                        "accept-ranges", "content-disposition", "location"
+                    )
+                }
+                Log.i(
+                    "PLAY_MAX_HTTP",
+                    "LOAD_OK uri=" + loadEventInfo.uri +
+                        " bytes=" + loadEventInfo.bytesLoaded +
+                        " elapsedMs=" + loadEventInfo.loadDurationMs +
+                        " headers=" + selected
+                )
+            }
+
+            override fun onLoadError(
+                eventTime: AnalyticsListener.EventTime,
+                loadEventInfo: androidx.media3.exoplayer.source.LoadEventInfo,
+                mediaLoadData: androidx.media3.exoplayer.source.MediaLoadData,
+                error: java.io.IOException,
+                wasCanceled: Boolean
+            ) {
+                val headers = loadEventInfo.responseHeaders
+                val selected = headers.filterKeys { key ->
+                    key != null && key.lowercase() in setOf(
+                        "content-type", "content-length", "content-range",
+                        "accept-ranges", "content-disposition", "location"
+                    )
+                }
+                Log.e(
+                    "PLAY_MAX_HTTP",
+                    "LOAD_ERROR uri=" + loadEventInfo.uri +
+                        " bytes=" + loadEventInfo.bytesLoaded +
+                        " canceled=" + wasCanceled +
+                        " headers=" + selected +
+                        " exception=" + error.javaClass.name + ": " + error.message,
+                    error
+                )
+            }
+        })
     }
 
     private val trackIds''',
