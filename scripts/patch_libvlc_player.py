@@ -33,11 +33,17 @@ new_view = """class Media3VideoLayout(context: Context) : FrameLayout(context) {
     var player: ExoPlayer? = null
         set(value) {
             field?.clearVideoTextureView(textureView)
-            field?.removeTextOutput(subtitleView)
+            field?.removeListener(subtitleListener)
             field = value
             value?.setVideoTextureView(textureView)
-            value?.addTextOutput(subtitleView)
+            value?.addListener(subtitleListener)
         }
+
+    private val subtitleListener = object : androidx.media3.common.Player.Listener {
+        override fun onCues(cueGroup: androidx.media3.common.text.CueGroup) {
+            subtitleView.setCues(cueGroup.cues)
+        }
+    }
 
     init {
         addView(textureView, FrameLayout.LayoutParams(
