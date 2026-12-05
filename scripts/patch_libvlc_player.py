@@ -244,5 +244,32 @@ a = a.replace(
     }"""
 )
 
+# Recreate the native player when Android Back has released it but the WebView
+# still exposes the Play control. Keep the last stream URL and measured player box.
+old_toggle = '        @JavascriptInterface fun togglePause() { runOnUiThread { media3Player?.let { mp -> if (mp.isPlaying) { mp.pause(); playbackRequested=false } else { playbackRequested=true; mp.play() }; updateKeepScreenOn() } } }'
+new_toggle = '''        @JavascriptInterface fun togglePause() {
+            runOnUiThread {
+                val current = media3Player
+                if (current == null) {
+                    if (lastPlaybackUrl.isNotBlank()) {
+                        showInlineMedia3(lastPlaybackUrl, lastPlaybackTitle,
+                            lastPlaybackX, lastPlaybackY, lastPlaybackWidth, lastPlaybackHeight)
+                    }
+                    return@runOnUiThread
+                }
+                if (current.isPlaying) {
+                    current.pause()
+                    playbackRequested = false
+                } else {
+                    playbackRequested = true
+                    current.play()
+                }
+                updateKeepScreenOn()
+            }
+        }'''
+if (a.count(old_toggle) != 1):
+    raise SystemExit("togglePause bridge anchor missing or ambiguous; refusing to patch.")
+a = a.replace(old_toggle, new_toggle, 1)
+
 activity.write_text(a, encoding="utf-8")
-print("LibVLC 3.7.8 adapter applied.")
+print("LibVLC adapter + Back/Play recovery applied.")
