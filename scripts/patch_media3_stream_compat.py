@@ -30,7 +30,7 @@ s = once(s, 'import android.net.Uri\n', 'import android.net.Uri\nimport android.
 s = once(
     s,
     'import androidx.media3.common.MediaItem\n',
-    'import androidx.media3.common.MediaItem\nimport androidx.media3.common.PlaybackException\nimport androidx.media3.common.Player\n',
+    'import androidx.media3.common.MediaItem\nimport androidx.media3.common.PlaybackException\nimport androidx.media3.common.Player\nimport androidx.media3.exoplayer.analytics.AnalyticsListener\n',
     "Media3 listener imports"
 )
 s = once(
