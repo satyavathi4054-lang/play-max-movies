@@ -135,4 +135,16 @@ s = s.replace('  const m = CATALOG.find(x => x.id === id) || CATALOG[0];\n  curr
   currentStreamUrl = m.videoUrl || m.episodes?.[0]?.url || "";
   if (!currentStreamUrl) { toast("No direct video URL is saved for this title."); return; }''')
 # If content catalog is empty, do not silently play demo sample data.
+# Remove hard-coded sample notifications and demo Continue Watching cards.
+notif_start = s.find('  <!-- NOTIFICATION DRAWER -->')
+if notif_start >= 0:
+    notif_end = s.find('  <main id="mainContent">', notif_start)
+    if notif_end >= 0:
+        s = s[:notif_start] + s[notif_end:]
+cw_start = s.find('    <div class="section">\\n      <div class="sec-title"><span class="sec-heading-3d">Continue Watching</span></div>')
+if cw_start >= 0:
+    cw_end = s.find('    <div class="section">\\n      <div class="sec-title"><span class="sec-heading-3d">Trending Now</span></div>', cw_start)
+    if cw_end >= 0:
+        s = s[:cw_start] + s[cw_end:]
+# Keep Top 10 and Trending tied to Firestore CATALOG only; no sample array remains.
 p.write_text(s, encoding="utf-8")
