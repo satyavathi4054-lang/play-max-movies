@@ -34,15 +34,9 @@ jobs:
       - name: Install Android SDK Packages
         run: |
           set -euo pipefail
-
           SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | sort | tail -n 1)"
-
           yes | "$SDKMANAGER" --sdk_root="$ANDROID_HOME" --licenses || true
-
-          "$SDKMANAGER" --sdk_root="$ANDROID_HOME" \
-            "platform-tools" \
-            "platforms;android-36" \
-            "build-tools;36.0.0"
+          "$SDKMANAGER" --sdk_root="$ANDROID_HOME" "platform-tools" "platforms;android-36" "build-tools;36.0.0"
 
       - name: Setup Gradle 8.13
         uses: gradle/actions/setup-gradle@v4
@@ -54,46 +48,22 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-
           ZIP_FILE="PLAY_MAX_MEDIA3_EXOPLAYER_NATIVE_MIGRATION_SOURCE.zip"
-
-          test -f "$ZIP_FILE" || {
-            echo "ERROR: Source ZIP not found"
-            exit 1
-          }
-
+          test -f "$ZIP_FILE" || { echo "ERROR: Source ZIP not found"; exit 1; }
           mkdir -p extracted
           unzip -q "$ZIP_FILE" -d extracted
-
           SETTINGS_FILE="$(find extracted -type f -name settings.gradle -print -quit)"
-
-          test -n "$SETTINGS_FILE" || {
-            echo "ERROR: settings.gradle missing"
-            exit 1
-          }
-
+          test -n "$SETTINGS_FILE" || { echo "ERROR: settings.gradle missing"; exit 1; }
           PROJECT_DIR="$(dirname "$SETTINGS_FILE")"
-
           test -f "$PROJECT_DIR/app/build.gradle"
           test -f "$PROJECT_DIR/app/src/main/AndroidManifest.xml"
           test -f "$PROJECT_DIR/app/src/main/assets/index.html"
-
           touch "$PROJECT_DIR/gradle.properties"
-
-          grep -qxF 'android.useAndroidX=true' "$PROJECT_DIR/gradle.properties" || \
-            echo 'android.useAndroidX=true' >> "$PROJECT_DIR/gradle.properties"
-
-          # Replace the demo RTDB catalog with the Admin App Firestore content schema.
+          grep -qxF 'android.useAndroidX=true' "$PROJECT_DIR/gradle.properties" || echo 'android.useAndroidX=true' >> "$PROJECT_DIR/gradle.properties"
           python3 scripts/patch_firestore_catalog.py "$PROJECT_DIR/app/src/main/assets/index.html"
-
-          # Remove remaining demo IDs/sample media and wire Firestore IDs, real download URLs and episode URLs.
           python3 scripts/patch_runtime_bugs.py "$PROJECT_DIR/app/src/main/assets/index.html"
-
-          # Switch the native playback facade to official stable VideoLAN LibVLC 3.7.8.
-          # Existing MainActivity bridge, overlay controls, lifecycle and Firestore catalog remain.
           python3 scripts/patch_libvlc_player.py "$PROJECT_DIR"
-
-          # Remove the optional external-player button and its complete handler safely.
+          python3 scripts/patch_player_ui_navigation.py "$PROJECT_DIR"
           python3 - "$PROJECT_DIR/app/src/main/assets/index.html" <<'PY'
           import pathlib, re, sys
           p = pathlib.Path(sys.argv[1])
@@ -102,17 +72,13 @@ jobs:
           lines = [line for line in s.splitlines() if 'exo-btn' not in line]
           p.write_text('\n'.join(lines) + '\n')
           PY
-
           echo "project_dir=$PROJECT_DIR" >> "$GITHUB_OUTPUT"
 
       - name: Build Debug APK
         run: |
-          gradle --no-daemon \
-            --stacktrace \
-            -p "${{ steps.source.outputs.project_dir }}" \
-            :app:assembleDebug
+          gradle --no-daemon --stacktrace -p "${{ steps.source.outputs.project_dir }}" :app:assembleDebug
 
-      - name: Upload inspected Android source archive
+      - name: Upload Android Source Archive
         uses: actions/upload-artifact@v4
         with:
           name: PLAY-MAX-ANDROID-SOURCE
