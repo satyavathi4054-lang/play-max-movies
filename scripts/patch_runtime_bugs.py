@@ -11,6 +11,10 @@ def once(old, new, label):
         raise SystemExit(f"{label}: expected 1 match, found {n}")
     s = s.replace(old, new, 1)
 
+dollar = "$"
+def expr(name):
+    return dollar + "{" + name + "}"
+
 s, n = re.subn(
     r'<video id="nfVideo" playsinline loop src="https://commondatastorage\.googleapis\.com/gtv-videos-bucket/sample/ForBiggerBlazes\.mp4"></video>',
     '<video id="nfVideo" playsinline></video>', s, count=1
@@ -27,18 +31,19 @@ s = s.replace(anchor, """function jsId(value) {
 
 """ + anchor, 1)
 
-for old, new in [
-    ('onclick="openDetails(\${m.id})"', "onclick='openDetails(\${jsId(m.id)})'"),
-    ('onclick="openPlayer(\${hero.id})"', "onclick='openPlayer(\${jsId(hero.id)})'"),
-    ('onclick="openDetails(\${hero.id})"', "onclick='openDetails(\${jsId(hero.id)})'"),
-    ('onclick="openPlayer(\${m.id})"', "onclick='openPlayer(\${jsId(m.id)})'"),
-    ('onclick="toggleMyList(\${m.id})"', "onclick='toggleMyList(\${jsId(m.id)})'"),
-    ('onclick="addDownload(\${m.id})"', "onclick='addDownload(\${jsId(m.id)})'"),
-]:
+pairs = [
+    ('onclick="openDetails(' + expr("m.id") + ')"', "onclick='openDetails(" + expr("jsId(m.id)") + ")'"),
+    ('onclick="openPlayer(' + expr("hero.id") + ')"', "onclick='openPlayer(" + expr("jsId(hero.id)") + ")'"),
+    ('onclick="openDetails(' + expr("hero.id") + ')"', "onclick='openDetails(" + expr("jsId(hero.id)") + ")'"),
+    ('onclick="openPlayer(' + expr("m.id") + ')"', "onclick='openPlayer(" + expr("jsId(m.id)") + ")'"),
+    ('onclick="toggleMyList(' + expr("m.id") + ')"', "onclick='toggleMyList(" + expr("jsId(m.id)") + ")'"),
+    ('onclick="addDownload(' + expr("m.id") + ')"', "onclick='addDownload(" + expr("jsId(m.id)") + ")'"),
+]
+for old, new in pairs:
     s = s.replace(old, new)
 
-old_ep = '<div class="ep-card" onclick=\'openPlayer(\${jsId(m.id)})\'>'
-new_ep = '<div class="ep-card" onclick=\'openPlayer(\${jsId(m.id)}, \${JSON.stringify(String(e.url || ""))})\'>'
+old_ep = '<div class="ep-card" onclick=\'openPlayer(' + expr("jsId(m.id)") + ')\'>'
+new_ep = '<div class="ep-card" onclick=\'openPlayer(' + expr("jsId(m.id)") + ', ' + expr('JSON.stringify(String(e.url || ""))') + ')\'>'
 if old_ep not in s:
     raise SystemExit("Episode card handler not found")
 s = s.replace(old_ep, new_ep, 1)
