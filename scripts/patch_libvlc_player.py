@@ -37,7 +37,7 @@ layout_dir.mkdir(parents=True, exist_ok=True)
 
 text = text.replace(
     "import android.net.Uri",
-    "import android.net.Uri\\nimport android.view.LayoutInflater\\nimport android.widget.FrameLayout\\nimport androidx.media3.common.Player",
+    "import android.net.Uri\nimport android.view.LayoutInflater\nimport android.widget.FrameLayout\nimport androidx.media3.common.Player",
     1,
 )
 old = """class Media3VideoLayout(context: Context) : PlayerView(context) {
