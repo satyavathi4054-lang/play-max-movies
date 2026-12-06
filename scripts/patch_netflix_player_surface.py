@@ -123,12 +123,17 @@ a = once(
     "        playerControlsContainer?.visibility = View.VISIBLE\n        playerPlayPause?.visibility = View.VISIBLE\n        playerTitleOverlay?.visibility = View.VISIBLE\n",
     "show title with controls"
 )
-a = once(
-    a,
-    "            playerControlsContainer?.visibility = View.GONE\n            playerPlayPause?.visibility = View.GONE\n",
-    "            playerControlsContainer?.visibility = View.GONE\n            playerPlayPause?.visibility = View.GONE\n            playerTitleOverlay?.visibility = View.GONE\n",
-    "hide title with controls"
-)
+hide_controls_old = """            playerControlsContainer?.visibility = View.GONE
+            playerPlayPause?.visibility = View.GONE
+"""
+hide_controls_new = """            playerControlsContainer?.visibility = View.GONE
+            playerPlayPause?.visibility = View.GONE
+            playerTitleOverlay?.visibility = View.GONE
+"""
+hide_controls_count = a.count(hide_controls_old)
+if hide_controls_count < 1:
+    raise SystemExit("hide title with controls: no matching hide blocks found")
+a = a.replace(hide_controls_old, hide_controls_new)
 title_anchor = """        playerOverlay.addView(
             watermark,
             FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.END).apply {
