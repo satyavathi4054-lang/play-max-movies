@@ -203,17 +203,15 @@ title_insert = title_anchor + """
         )
 """
 a = once(a, title_anchor, title_insert, "Netflix movie title overlay")
-a = once(
-    a,
-    """            playerControlsContainer?.visibility = View.GONE
+locked_hide_old = """            playerControlsContainer?.visibility = View.GONE
             playerPlayPause?.visibility = View.GONE
-            Toast.makeText(this@MainActivity, "Screen locked · tap video to unlock", Toast.LENGTH_SHORT).show()""",
-    """            playerControlsContainer?.visibility = View.GONE
+            Toast.makeText(this@MainActivity, "Screen locked · tap video to unlock", Toast.LENGTH_SHORT).show()"""
+locked_hide_new = """            playerControlsContainer?.visibility = View.GONE
             playerPlayPause?.visibility = View.GONE
             playerTitleOverlay?.visibility = View.GONE
-            Toast.makeText(this@MainActivity, "Screen locked · tap video to unlock", Toast.LENGTH_SHORT).show()""",
-    "hide title while player locked"
-)
+            Toast.makeText(this@MainActivity, "Screen locked · tap video to unlock", Toast.LENGTH_SHORT).show()"""
+if locked_hide_old in a:
+    a = a.replace(locked_hide_old, locked_hide_new, 1)
 
 activity.write_text(a, encoding="utf-8")
 print("Netflix-style native control styling and subtle PLAY MAX watermark applied; TextureView surface implementation preserved.")
