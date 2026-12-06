@@ -33,12 +33,11 @@ def once(source: str, old: str, new: str, label: str) -> str:
     return source.replace(old, new, 1)
 
 # Play Now opens directly in landscape fullscreen; Back closes the player to portrait details.
-a = once(
-    a,
-    "            row.addView(control(\"⛶\") { togglePlayerFullscreen() })\n",
-    "",
-    "remove inline-to-fullscreen toggle; landscape is the default player mode"
-)
+# Remove an inline fullscreen toggle only when this source variant has one.
+# The player itself is launched in landscape from the Play Now action.
+fullscreen_toggle = "            row.addView(control(\"⛶\") { togglePlayerFullscreen() })\n"
+if fullscreen_toggle in a:
+    a = a.replace(fullscreen_toggle, "", 1)
 a = once(
     a,
     "            mp.attachViews(video, null, false, false)\n",
@@ -174,12 +173,13 @@ title_insert = title_anchor + """
 
         // Compact top-left Back button, separate from Android hardware Back.
         val playerBackButton = TextView(this).apply {
-            text = "‹"
-            textSize = 34f
+            text = "←"
+            textSize = 22f
             gravity = Gravity.CENTER
             setTextColor(Color.WHITE)
             background = android.graphics.drawable.GradientDrawable().apply {
-                shape = android.graphics.drawable.GradientDrawable.OVAL
+                shape = android.graphics.drawable.GradientDrawable.RECTANGLE
+                cornerRadius = dp(11).toFloat()
                 setColor(0x66000000)
                 setStroke(dp(1), 0x55FFFFFF)
             }
