@@ -93,8 +93,7 @@ html = re.sub(r'function closeNfPlayer\(\)\s*\{.*?\n\}',
 html_path.write_text(html, encoding="utf-8")
 
 # Add a native BACK action to the native control strip.
-old = '        row.addView(control("BACK") { handlePlayMaxBack() })
-        row.addView(control("−10") { media3Player?.let { it.time = (it.time - 10000).coerceAtLeast(0) } })'
+old = '        row.addView(control("−10") { media3Player?.let { it.time = (it.time - 10000).coerceAtLeast(0) } })'
 new = '''        row.addView(control("BACK") { handlePlayMaxBack() })
         row.addView(control("−10") { media3Player?.let { it.time = (it.time - 10000).coerceAtLeast(0) } })'''
 if old not in kt:
