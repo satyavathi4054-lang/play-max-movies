@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 from pathlib import Path
 import sys
+import re
 
 root = Path(sys.argv[1])
 base = root / "app/src/main"
@@ -38,15 +39,46 @@ def once(source: str, old: str, new: str, label: str) -> str:
 fullscreen_toggle = "            row.addView(control(\"⛶\") { togglePlayerFullscreen() })\n"
 if fullscreen_toggle in a:
     a = a.replace(fullscreen_toggle, "", 1)
+# Remove any native fullscreen/rotation control regardless of label formatting.
+a = re.sub(r"^\\s*row\\.addView\\(control\\(\\"(?:⛶|FULLSCREEN|ROTATE)\\"\\) \\{[^\\n]*\\}\\)\\s*\\n", "", a, flags=re.M)
 # Enter landscape only after the native player overlay is visible and its
 # original Movie Details rectangle has been saved. This is the actual Play Now path.
 a = once(
     a,
     "        playerOverlay.visibility = View.VISIBLE\n",
-    "        playerOverlay.visibility = View.VISIBLE\n        togglePlayerFullscreen()\n",
+    "        playerOverlay.visibility = View.VISIBLE\n        enterPlayerLandscape()\n",
     "launch player in landscape after overlay is shown"
 )
 
+# Make landscape entry idempotent: Play Now always enters landscape, never toggles back.
+# This also neutralizes any stale JavaScript fullscreen bridge calls.
+landscape_method = re.compile(r"    private fun togglePlayerFullscreen\\(\\) \\{.*?\\n    \\}\\n\\n    private fun stopInlineMedia3\\(\\)", re.S)
+landscape_replacement = """    private fun enterPlayerLandscape() {
+        if (!::playerOverlay.isInitialized || playerOverlay.visibility != View.VISIBLE) return
+        if (!playerFullscreen) {
+            savedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+            playerFullscreen = true
+        }
+        requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+        playerOverlay.layoutParams = FrameLayout.LayoutParams(-1, -1)
+        setPlayerFullscreenSystemUi(true)
+        playerOverlay.post { remeasureFullscreenPlayerToDisplay() }
+        playerOverlay.postDelayed({ remeasureFullscreenPlayerToDisplay() }, 250)
+        playerOverlay.postDelayed({ remeasureFullscreenPlayerToDisplay() }, 600)
+        playerOverlay.postDelayed({ remeasureFullscreenPlayerToDisplay() }, 1000)
+        applyFullscreenVideoSizing()
+    }
+
+    // Legacy callers may still invoke this name; it can only enter landscape.
+    private fun togglePlayerFullscreen() = enterPlayerLandscape()
+
+    private fun stopInlineMedia3()"""
+a, n = landscape_method.subn(landscape_replacement, a, count=1)
+if n != 1:
+    raise SystemExit(f"landscape-only player method: expected one match, found {n}")
+
+# Remove the fullscreen bridge from JavaScript; rotation is owned by Play Now.
+a = re.sub(r"\\s*@JavascriptInterface fun toggleFullscreen\\(\\) \\{ runOnUiThread \\{ togglePlayerFullscreen\\(\\) \\} \\}", "", a)
 a = once(
     a,
     "val controls = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(8), dp(4), dp(8), dp(6)); setBackgroundColor(0x99000000.toInt()) }",
