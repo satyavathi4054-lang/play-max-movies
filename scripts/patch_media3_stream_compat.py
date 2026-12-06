@@ -109,6 +109,63 @@ s = once(
 facade.write_text(s, encoding="utf-8")
 
 a = activity.read_text(encoding="utf-8")
+
+# Resolve StreamTG /dl/ HTML countdown pages to the direct media URL.
+resolver = """    private fun resolveStreamTgDownloadUrl(pageUrl: String): String {
+        val connection = URL(pageUrl).openConnection() as java.net.HttpURLConnection
+        try {
+            connection.instanceFollowRedirects = true
+            connection.connectTimeout = 15_000
+            connection.readTimeout = 20_000
+            connection.requestMethod = "GET"
+            connection.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 14; Mobile) AppleWebKit/537.36 Chrome/131.0.0.0 Mobile Safari/537.36")
+            connection.setRequestProperty("Accept", "text/html,application/xhtml+xml,application/json;q=0.9,*/*;q=0.8")
+            connection.setRequestProperty("Referer", "https://streamtg.org/")
+            val status = connection.responseCode
+            if (status !in 200..299) throw java.io.IOException("StreamTG HTTP $status")
+            val html = connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+            val marker = "id=\\\"page-data\\\""
+            val markerAt = html.indexOf(marker)
+            if (markerAt < 0) throw java.io.IOException("StreamTG page-data JSON was not found")
+            val contentStart = html.indexOf(">", markerAt) + 1
+            val contentEnd = html.indexOf("</script>", contentStart)
+            if (contentStart <= 0 || contentEnd <= contentStart) throw java.io.IOException("StreamTG page-data JSON is incomplete")
+            val data = org.json.JSONObject(html.substring(contentStart, contentEnd).trim())
+            val downloadUrl = data.optString("downloadUrl", "").trim()
+            if (downloadUrl.isBlank()) throw java.io.IOException("StreamTG page has no downloadUrl")
+            val absolute = URL(URL(pageUrl), downloadUrl).toString()
+            val target = Uri.parse(absolute)
+            if (target.scheme !in setOf("http", "https") || target.host.isNullOrBlank()) throw java.io.IOException("StreamTG returned an invalid media URL")
+            return absolute
+        } finally { connection.disconnect() }
+    }
+"""
+
+method_anchor = """    private fun showInlineMedia3(url: String, title: String, x: Float, y: Float, width: Float, height: Float) {
+        // Persist the previous movie under its own URL before switching to another movie.
+"""
+if a.count(method_anchor) != 1: raise SystemExit("StreamTG showInlineMedia3 insertion point missing")
+method_replacement = resolver + """
+    private fun showInlineMedia3(url: String, title: String, x: Float, y: Float, width: Float, height: Float) {
+        // Resolve StreamTG HTML /dl/ pages before giving a URL to ExoPlayer.
+        val sourceUri = Uri.parse(url)
+        if (sourceUri.host.equals("streamtg.org", ignoreCase = true) && sourceUri.path.orEmpty().startsWith("/dl/")) {
+            stopInlineMedia3()
+            Toast.makeText(this, "Preparing StreamTG video…", Toast.LENGTH_SHORT).show()
+            thread(name = "playmax-streamtg-resolve") {
+                try {
+                    val resolvedUrl = resolveStreamTgDownloadUrl(url)
+                    runOnUiThread { if (!isFinishing && !isDestroyed && resolvedUrl != url) showInlineMedia3(resolvedUrl, title, x, y, width, height) }
+                } catch (error: Exception) {
+                    Log.e("PLAY_MAX_STREAMTG", "Could not resolve StreamTG media URL: " + url, error)
+                    runOnUiThread { if (!isFinishing && !isDestroyed) Toast.makeText(this, "StreamTG link error: " + error.message, Toast.LENGTH_LONG).show() }
+                }
+            }
+            return
+        }
+        // Persist the previous movie under its own URL before switching to another movie.
+"""
+a = a.replace(method_anchor, method_replacement, 1)
 a = once(
     a,
     '            val mp = Media3Player(engine); media3Player = mp\n            mp.attachViews(video, null, false, false)',
