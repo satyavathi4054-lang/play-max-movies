@@ -94,5 +94,82 @@ a = once(
             setOnClickListener { action() }""",
     "OTT control button styling"
 )
+
+# Add the approved Netflix-inspired red accent and movie title overlay.
+a = once(
+    a,
+    "    private var playerControlsContainer: View? = null\n",
+    "    private var playerControlsContainer: View? = null\n    private var playerTitleOverlay: View? = null\n",
+    "player title state"
+)
+a = once(
+    a,
+    "        playerControlsContainer?.visibility = View.VISIBLE\n        playerPlayPause?.visibility = View.VISIBLE\n",
+    "        playerControlsContainer?.visibility = View.VISIBLE\n        playerPlayPause?.visibility = View.VISIBLE\n        playerTitleOverlay?.visibility = View.VISIBLE\n",
+    "show title with controls"
+)
+a = once(
+    a,
+    "            playerControlsContainer?.visibility = View.GONE\n            playerPlayPause?.visibility = View.GONE\n",
+    "            playerControlsContainer?.visibility = View.GONE\n            playerPlayPause?.visibility = View.GONE\n            playerTitleOverlay?.visibility = View.GONE\n",
+    "hide title with controls"
+)
+title_anchor = """        playerOverlay.addView(
+            watermark,
+            FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.END).apply {
+                topMargin = dp(8)
+                marginEnd = dp(9)
+            }
+        )
+"""
+title_insert = title_anchor + """
+        // Netflix-inspired title: slim red vertical accent and bold white movie name.
+        // The title follows the same visibility lifecycle as the playback controls.
+        val titleStrip = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(0, dp(2), dp(8), dp(2))
+            isClickable = false
+            isFocusable = false
+        }
+        titleStrip.addView(View(this).apply {
+            setBackgroundColor(0xFFE50914.toInt())
+        }, LinearLayout.LayoutParams(dp(4), dp(46)))
+        val titleLabel = TextView(this).apply {
+            text = title
+            setTextColor(Color.WHITE)
+            textSize = 20f
+            typeface = android.graphics.Typeface.create("sans-serif", android.graphics.Typeface.BOLD)
+            maxLines = 2
+            ellipsize = android.text.TextUtils.TruncateAt.END
+            gravity = Gravity.CENTER_VERTICAL
+            setShadowLayer(dp(3).toFloat(), 0f, dp(1).toFloat(), Color.BLACK)
+            setPadding(dp(10), 0, 0, 0)
+        }
+        titleStrip.addView(titleLabel, LinearLayout.LayoutParams(
+            (resources.displayMetrics.widthPixels * 0.68f).toInt(), -2
+        ))
+        playerTitleOverlay = titleStrip
+        playerOverlay.addView(
+            titleStrip,
+            FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.START).apply {
+                topMargin = dp(18)
+                marginStart = dp(18)
+            }
+        )
+"""
+a = once(a, title_anchor, title_insert, "Netflix movie title overlay")
+a = once(
+    a,
+    """            playerControlsContainer?.visibility = View.GONE
+            playerPlayPause?.visibility = View.GONE
+            Toast.makeText(this@MainActivity, "Screen locked · tap video to unlock", Toast.LENGTH_SHORT).show()""",
+    """            playerControlsContainer?.visibility = View.GONE
+            playerPlayPause?.visibility = View.GONE
+            playerTitleOverlay?.visibility = View.GONE
+            Toast.makeText(this@MainActivity, "Screen locked · tap video to unlock", Toast.LENGTH_SHORT).show()""",
+    "hide title while player locked"
+)
+
 activity.write_text(a, encoding="utf-8")
 print("Netflix-style native control styling and subtle PLAY MAX watermark applied; TextureView surface implementation preserved.")
