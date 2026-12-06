@@ -81,6 +81,14 @@ jobs:
         run: |
           gradle --no-daemon --stacktrace -p "${{ steps.source.outputs.project_dir }}" :app:assembleDebug
 
+      - name: Upload Extracted Android Project for Verification
+        uses: actions/upload-artifact@v4
+        with:
+          name: PLAY-MAX-EXTRACTED-SOURCE
+          path: extracted/
+          if-no-files-found: error
+          retention-days: 2
+
       - name: Upload Android Source Archive
         uses: actions/upload-artifact@v4
         with:
