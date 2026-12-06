@@ -42,8 +42,8 @@ if fullscreen_toggle in a:
 # original Movie Details rectangle has been saved. This is the actual Play Now path.
 a = once(
     a,
-    "        playerOverlay.visibility = View.VISIBLE\\n",
-    "        playerOverlay.visibility = View.VISIBLE\\n        togglePlayerFullscreen()\\n",
+    "        playerOverlay.visibility = View.VISIBLE\n",
+    "        playerOverlay.visibility = View.VISIBLE\n        togglePlayerFullscreen()\n",
     "launch player in landscape after overlay is shown"
 )
 
