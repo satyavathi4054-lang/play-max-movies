@@ -32,6 +32,20 @@ def once(source: str, old: str, new: str, label: str) -> str:
         raise SystemExit(f"{label}: expected exactly one match, found {count}")
     return source.replace(old, new, 1)
 
+# Play Now opens directly in landscape fullscreen; Back closes the player to portrait details.
+a = once(
+    a,
+    "            row.addView(control(\"⛶\") { togglePlayerFullscreen() })\n",
+    "",
+    "remove inline-to-fullscreen toggle; landscape is the default player mode"
+)
+a = once(
+    a,
+    "            mp.attachViews(video, null, false, false)\n",
+    "            mp.attachViews(video, null, false, false)\n            // Play Now always enters the dedicated landscape cinema player.\n            togglePlayerFullscreen()\n",
+    "auto-enter landscape when Play Now opens the player"
+)
+
 a = once(
     a,
     "val controls = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(8), dp(4), dp(8), dp(6)); setBackgroundColor(0x99000000.toInt()) }",
