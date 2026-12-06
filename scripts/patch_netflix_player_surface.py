@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 from pathlib import Path
+import re
 import sys
 
 root = Path(sys.argv[1])
@@ -13,7 +14,7 @@ s = s.replace(
     "import android.net.Uri\n",
     "import android.net.Uri\nimport android.util.AttributeSet\n"
 )
-pattern = r"class Media3VideoLayout\\(context: Context\\) : PlayerView\\(context\\) \\{\\s*init \\{ useController = false \\}\\s*\\}"
+pattern = r"class\s+Media3VideoLayout\s*\(context:\s*Context\)\s*:\s*PlayerView\(context\)\s*\{\s*init\s*\{\s*useController\s*=\s*false\s*\}\s*\}"
 new = """class Media3VideoLayout @JvmOverloads constructor(
     context: Context,
     attrs: AttributeSet? = null
