@@ -57,7 +57,7 @@ new = """class Media3VideoLayout(context: Context) : FrameLayout(context) {
                     Color.WHITE,
                     Color.TRANSPARENT,
                     Color.TRANSPARENT,
-                    CaptionStyleCompat.EDGE_TYPE_OUTLINE,
+                    CaptionStyleCompat.EDGE_TYPE_DROP_SHADOW,
                     Color.BLACK,
                     Typeface.create("sans-serif-medium", Typeface.BOLD)
                 )
