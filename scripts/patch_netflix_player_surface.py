@@ -69,5 +69,30 @@ a = once(
     "FrameLayout.LayoutParams(dp(72), dp(72), Gravity.CENTER)",
     "center play button size"
 )
+
+# Apply the approved subtle PLAY MAX watermark and a cleaner OTT control treatment.
+a = once(
+    a,
+    "setTextColor(0xBFFFFFFF.toInt())",
+    "setTextColor(0x66FFFFFF.toInt())",
+    "watermark opacity"
+)
+a = once(
+    a,
+    """            setPadding(dp(7), dp(8), dp(7), dp(8))
+            isSingleLine = true
+            setOnClickListener { action() }""",
+    """            setPadding(dp(9), dp(8), dp(9), dp(8))
+            isSingleLine = true
+            typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.BOLD)
+            background = android.graphics.drawable.GradientDrawable().apply {
+                shape = android.graphics.drawable.GradientDrawable.RECTANGLE
+                cornerRadius = dp(6).toFloat()
+                setColor(0x33000000)
+                setStroke(dp(1), 0x22FFFFFF)
+            }
+            setOnClickListener { action() }""",
+    "OTT control button styling"
+)
 activity.write_text(a, encoding="utf-8")
-print("Player control styling applied; TextureView surface implementation preserved.")
+print("Netflix-style native control styling and subtle PLAY MAX watermark applied; TextureView surface implementation preserved.")
