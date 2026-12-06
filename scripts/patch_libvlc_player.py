@@ -37,7 +37,7 @@ layout_dir.mkdir(parents=True, exist_ok=True)
 
 text = text.replace(
     "import android.net.Uri",
-    "import android.net.Uri\nimport android.view.LayoutInflater\nimport android.widget.FrameLayout\nimport androidx.media3.common.Player",
+    "import android.net.Uri\nimport android.view.LayoutInflater\nimport android.widget.FrameLayout\nimport androidx.media3.common.Player\nimport androidx.media3.ui.CaptionStyleCompat\nimport android.graphics.Color\nimport android.graphics.Typeface",
     1,
 )
 old = """class Media3VideoLayout(context: Context) : PlayerView(context) {
@@ -49,6 +49,22 @@ new = """class Media3VideoLayout(context: Context) : FrameLayout(context) {
         LayoutInflater.from(context).inflate(R.layout.playmax_media3_player_view, this, true)
         playerView = findViewById(R.id.playmax_media3_player)
         playerView.useController = false
+
+        // Transparent caption background and a raised position improve reading.
+        playerView.subtitleView?.apply {
+            setStyle(
+                CaptionStyleCompat(
+                    Color.WHITE,
+                    Color.TRANSPARENT,
+                    Color.TRANSPARENT,
+                    CaptionStyleCompat.EDGE_TYPE_OUTLINE,
+                    Color.BLACK,
+                    Typeface.create("sans-serif-medium", Typeface.BOLD)
+                )
+            )
+            setBottomPaddingFraction(0.17f)
+            setFractionalTextSize(0.052f)
+        }
     }
     var player: Player?
         get() = playerView.player
