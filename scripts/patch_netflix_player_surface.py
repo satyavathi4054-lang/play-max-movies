@@ -13,16 +13,17 @@ s = s.replace(
     "import android.net.Uri\n",
     "import android.net.Uri\nimport android.util.AttributeSet\n"
 )
-old = "class Media3VideoLayout(context: Context) : PlayerView(context) {\n    init { useController = false }\n}"
+pattern = r"class Media3VideoLayout\\(context: Context\\) : PlayerView\\(context\\) \\{\\s*init \\{ useController = false \\}\\s*\\}"
 new = """class Media3VideoLayout @JvmOverloads constructor(
     context: Context,
     attrs: AttributeSet? = null
 ) : PlayerView(context, attrs) {
     init { useController = false }
 }"""
-if old not in s:
-    raise SystemExit("Media3VideoLayout declaration did not match")
-facade.write_text(s.replace(old, new, 1), encoding="utf-8")
+s, count = re.subn(pattern, new, s, count=1)
+if count != 1:
+    raise SystemExit("Media3VideoLayout declaration did not match after earlier patches")
+facade.write_text(s, encoding="utf-8")
 
 res = base / "res/layout"
 res.mkdir(parents=True, exist_ok=True)
