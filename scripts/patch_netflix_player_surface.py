@@ -38,11 +38,15 @@ def once(source: str, old: str, new: str, label: str) -> str:
 fullscreen_toggle = "            row.addView(control(\"⛶\") { togglePlayerFullscreen() })\n"
 if fullscreen_toggle in a:
     a = a.replace(fullscreen_toggle, "", 1)
-a = once(
-    a,
-    "            mp.attachViews(video, null, false, false)\n",
-    "            mp.attachViews(video, null, false, false)\n            // Play Now always enters the dedicated landscape cinema player.\n            togglePlayerFullscreen()\n",
-    "auto-enter landscape when Play Now opens the player"
+attach_anchor = "            mp.attachViews(video, null, false, false)\\n"
+attach_count = a.count(attach_anchor)
+if attach_count < 1:
+    raise SystemExit("Media3 attachViews call not found")
+# Apply to the first (Play Now) attach path; other attach paths remain unchanged.
+a = a.replace(
+    attach_anchor,
+    attach_anchor + "            // Play Now always enters the dedicated landscape cinema player.\\n            togglePlayerFullscreen()\\n",
+    1
 )
 
 a = once(
