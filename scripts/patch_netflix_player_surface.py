@@ -168,7 +168,30 @@ title_insert = title_anchor + """
             titleStrip,
             FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.START).apply {
                 topMargin = dp(18)
-                marginStart = dp(18)
+                marginStart = dp(72)
+            }
+        )
+
+        // Compact top-left Back button, separate from Android hardware Back.
+        val playerBackButton = TextView(this).apply {
+            text = "‹"
+            textSize = 34f
+            gravity = Gravity.CENTER
+            setTextColor(Color.WHITE)
+            background = android.graphics.drawable.GradientDrawable().apply {
+                shape = android.graphics.drawable.GradientDrawable.OVAL
+                setColor(0x66000000)
+                setStroke(dp(1), 0x55FFFFFF)
+            }
+            elevation = dp(6).toFloat()
+            contentDescription = "Back to movie details"
+            setOnClickListener { handlePlayMaxBack() }
+        }
+        playerOverlay.addView(
+            playerBackButton,
+            FrameLayout.LayoutParams(dp(42), dp(42), Gravity.TOP or Gravity.START).apply {
+                topMargin = dp(16)
+                marginStart = dp(16)
             }
         )
 """
