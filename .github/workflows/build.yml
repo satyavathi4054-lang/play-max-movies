@@ -64,6 +64,7 @@ jobs:
           python3 scripts/patch_runtime_bugs.py "$PROJECT_DIR/app/src/main/assets/index.html"
           python3 scripts/patch_libvlc_player.py "$PROJECT_DIR"
           python3 scripts/patch_media3_stream_compat.py "$PROJECT_DIR"
+          python3 scripts/patch_audio_track_picker.py "$PROJECT_DIR"
           # Use TextureView so the native video surface cannot punch through or mix with WebView layers.
           python3 scripts/patch_netflix_player_surface.py "$PROJECT_DIR"
           python3 scripts/patch_player_ui_navigation.py "$PROJECT_DIR"
