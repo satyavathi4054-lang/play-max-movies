@@ -245,5 +245,31 @@ locked_hide_new = """            playerControlsContainer?.visibility = View.GONE
 if locked_hide_old in a:
     a = a.replace(locked_hide_old, locked_hide_new, 1)
 
+# Resume automatically from the last saved position. Do not show a large modal
+# with START OVER / RESUME buttons over the player.
+resume_pattern = re.compile(r"    private fun offerWatchResume\\(mp: Media3Player, url: String\\) \\{.*?\\n    \\}\\n\\n    private val playerProgress", re.S)
+resume_replacement = """    private fun offerWatchResume(mp: Media3Player, url: String) {
+        val saved = savedWatchPosition(url)
+        if (saved < 15_000L || suppressWatchPromptOnce) {
+            suppressWatchPromptOnce = false
+            return
+        }
+        if (media3Player !== mp) return
+        // Automatically continue at the saved position; no oversized dialog/buttons.
+        mp.time = if (mp.length > 0L) {
+            saved.coerceAtMost((mp.length - 1L).coerceAtLeast(0L))
+        } else saved
+        playbackRequested = true
+        updateKeepScreenOn()
+        mp.play()
+        playerPlayPause?.text = "Ⅱ"
+        schedulePlayerControlsAutoHide()
+    }
+
+    private val playerProgress"""
+a, resume_count = resume_pattern.subn(resume_replacement, a, count=1)
+if resume_count != 1:
+    raise SystemExit(f"automatic watch resume patch: expected one offerWatchResume block, found {resume_count}")
+
 activity.write_text(a, encoding="utf-8")
 print("Netflix-style native control styling and subtle PLAY MAX watermark applied; TextureView surface implementation preserved.")
