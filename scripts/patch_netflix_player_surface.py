@@ -247,7 +247,7 @@ if locked_hide_old in a:
 
 # Resume automatically from the last saved position. Do not show a large modal
 # with START OVER / RESUME buttons over the player.
-resume_pattern = re.compile(r"    private fun offerWatchResume\\(mp: Media3Player, url: String\\) \\{.*?\\n    \\}\\n\\n    private val playerProgress", re.S)
+resume_pattern = re.compile(r"    private fun offerWatchResume\(mp: Media3Player, url: String\) \{.*?\n    \}\n\n    private val playerProgress", re.S)
 resume_replacement = """    private fun offerWatchResume(mp: Media3Player, url: String) {
         val saved = savedWatchPosition(url)
         if (saved < 15_000L || suppressWatchPromptOnce) {
