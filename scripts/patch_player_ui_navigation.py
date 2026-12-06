@@ -76,10 +76,18 @@ window.playMaxHandleBack = function() {
     player.style.display = "none";
     const video = document.getElementById("nfVideo");
     if (video) { try { video.pause(); } catch (_) {} }
+    // The HTML back button must also release the Android-native Media3 overlay.
+    if (window.PlayMaxPlayer && typeof window.PlayMaxPlayer.stop === "function") {
+      try { window.PlayMaxPlayer.stop(); } catch (_) {}
+    }
     return "player";
   }
   const details = document.getElementById("detailsView");
   if (details && getComputedStyle(details).display !== "none") {
+    // Defensive cleanup: never leave a native surface alive behind Home.
+    if (window.PlayMaxPlayer && typeof window.PlayMaxPlayer.stop === "function") {
+      try { window.PlayMaxPlayer.stop(); } catch (_) {}
+    }
     details.style.display = "none";
     return "details";
   }
@@ -124,6 +132,14 @@ new_visible = """        playerOverlay.visibility = View.VISIBLE
 if old_visible not in kt:
     raise SystemExit("Player overlay visibility anchor not found")
 kt = kt.replace(old_visible, new_visible, 1)
+
+# The external-download resume path must measure the real player slot. The old
+# .player-wrapper selector does not exist in this app and returned null every time.
+old_download_bounds = "document.querySelector('.player-wrapper')"
+new_download_bounds = "document.getElementById('playerBox') || document.getElementById('playerView')"
+if old_download_bounds not in kt:
+    raise SystemExit("External-download player bounds selector not found")
+kt = kt.replace(old_download_bounds, new_download_bounds, 1)
 
 # Route Android hardware Back through the same JS navigation state machine.
 old_back = re.search(r'    @Deprecated\("Deprecated in Android"\)\s+override fun onBackPressed\(\)\s*\{.*?\n    \}', kt, re.S)
