@@ -200,3 +200,69 @@ kt = kt.replace(
 kt_path.write_text(kt, encoding="utf-8")
 print("Removed unused duplicate ExoPlayer controller; centered and bounded the single native Media3 surface.")
 
+# Preserve the separate native Player Page when Android backgrounds PLAY MAX.
+# Pause playback and detach only the video surface; do not release the player or
+# remove its controls. On return, reattach the surface and expose the Play button.
+kt = kt_path.read_text(encoding="utf-8")
+old_lifecycle = """        } else {
+            // App switch / Home: stop and release playback. The details page remains
+            // in WebView; the user can press Play again after returning.
+            stopInlineMedia3()
+        }
+        super.onPause()
+"""
+new_lifecycle = """        } else {
+            // App switch / Home: pause and detach the video output, but preserve the
+            // native PlayerView, controls, media item and current position.
+            media3Player?.let { mp ->
+                runCatching {
+                    lifecycleWasPlaying = false
+                    lifecyclePlaybackTime = mp.time.coerceAtLeast(0L)
+                    saveWatchPosition(lastPlaybackUrl, lifecyclePlaybackTime, mp.length)
+                    if (playbackRequested || mp.isPlaying) mp.pause()
+                    playbackRequested = false
+                    playerHandler.removeCallbacks(hidePlayerControlsRunnable)
+                    playerControlsVisible = true
+                    playerControlsContainer?.visibility = View.VISIBLE
+                    playerPlayPause?.text = "▶"
+                    mp.detachViews()
+                    media3ViewsDetachedForPause = true
+                    updateKeepScreenOn()
+                }.onFailure { Log.w("PLAY_MAX", "Could not pause/detach player on app switch", it) }
+            }
+        }
+        super.onPause()
+"""
+if old_lifecycle not in kt:
+    raise SystemExit("App-switch lifecycle block not found; refusing unsafe recovery patch")
+kt = kt.replace(old_lifecycle, new_lifecycle, 1)
+
+old_resume = """                    if (media3ViewsDetachedForPause) {
+                        mp.attachViews(video, null, false, false)
+                        media3ViewsDetachedForPause = false
+                    }
+                    if (shouldResumePlayback) {
+"""
+new_resume = """                    if (media3ViewsDetachedForPause) {
+                        mp.attachViews(video, null, false, false)
+                        media3ViewsDetachedForPause = false
+                    }
+                    // Returning from another app is intentionally paused. Restore
+                    // the native picture surface and make Play available immediately.
+                    if (!shouldResumePlayback) {
+                        playbackRequested = false
+                        playerControlsVisible = true
+                        playerControlsContainer?.visibility = View.VISIBLE
+                        playerPlayPause?.text = "▶"
+                        playerOverlay.bringToFront()
+                        video.requestLayout()
+                        video.invalidate()
+                        updateKeepScreenOn()
+                    }
+                    if (shouldResumePlayback) {
+"""
+if old_resume not in kt:
+    raise SystemExit("Player surface reattach block not found; refusing unsafe recovery patch")
+kt = kt.replace(old_resume, new_resume, 1)
+kt_path.write_text(kt, encoding="utf-8")
+print("Preserved Media3 Player Page and Play controls across app switching.")
