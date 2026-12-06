@@ -38,15 +38,13 @@ def once(source: str, old: str, new: str, label: str) -> str:
 fullscreen_toggle = "            row.addView(control(\"⛶\") { togglePlayerFullscreen() })\n"
 if fullscreen_toggle in a:
     a = a.replace(fullscreen_toggle, "", 1)
-attach_anchor = "            mp.attachViews(video, null, false, false)\\n"
-attach_count = a.count(attach_anchor)
-if attach_count < 1:
-    raise SystemExit("Media3 attachViews call not found")
-# Apply to the first (Play Now) attach path; other attach paths remain unchanged.
-a = a.replace(
-    attach_anchor,
-    attach_anchor + "            // Play Now always enters the dedicated landscape cinema player.\\n            togglePlayerFullscreen()\\n",
-    1
+# Enter landscape only after the native player overlay is visible and its
+# original Movie Details rectangle has been saved. This is the actual Play Now path.
+a = once(
+    a,
+    "        playerOverlay.visibility = View.VISIBLE\\n",
+    "        playerOverlay.visibility = View.VISIBLE\\n        togglePlayerFullscreen()\\n",
+    "launch player in landscape after overlay is shown"
 )
 
 a = once(
