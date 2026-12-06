@@ -40,7 +40,7 @@ fullscreen_toggle = "            row.addView(control(\"⛶\") { togglePlayerFull
 if fullscreen_toggle in a:
     a = a.replace(fullscreen_toggle, "", 1)
 # Remove any native fullscreen/rotation control regardless of label formatting.
-a = re.sub(r"^\\s*row\\.addView\\(control\\(\\"(?:⛶|FULLSCREEN|ROTATE)\\"\\) \\{[^\\n]*\\}\\)\\s*\\n", "", a, flags=re.M)
+a = re.sub(r"^\s*row\.addView\(control\(\"(?:⛶|FULLSCREEN|ROTATE)\"\) \{[^\n]*\}\)\s*\n", "", a, flags=re.M)
 # Enter landscape only after the native player overlay is visible and its
 # original Movie Details rectangle has been saved. This is the actual Play Now path.
 a = once(
@@ -52,7 +52,7 @@ a = once(
 
 # Make landscape entry idempotent: Play Now always enters landscape, never toggles back.
 # This also neutralizes any stale JavaScript fullscreen bridge calls.
-landscape_method = re.compile(r"    private fun togglePlayerFullscreen\\(\\) \\{.*?\\n    \\}\\n\\n    private fun stopInlineMedia3\\(\\)", re.S)
+landscape_method = re.compile(r"    private fun togglePlayerFullscreen\(\) \{.*?\n    \}\n\n    private fun stopInlineMedia3\(\)", re.S)
 landscape_replacement = """    private fun enterPlayerLandscape() {
         if (!::playerOverlay.isInitialized || playerOverlay.visibility != View.VISIBLE) return
         if (!playerFullscreen) {
@@ -78,7 +78,7 @@ if n != 1:
     raise SystemExit(f"landscape-only player method: expected one match, found {n}")
 
 # Remove the fullscreen bridge from JavaScript; rotation is owned by Play Now.
-a = re.sub(r"\\s*@JavascriptInterface fun toggleFullscreen\\(\\) \\{ runOnUiThread \\{ togglePlayerFullscreen\\(\\) \\} \\}", "", a)
+a = re.sub(r"\s*@JavascriptInterface fun toggleFullscreen\(\) \{ runOnUiThread \{ togglePlayerFullscreen\(\) \} \}", "", a)
 a = once(
     a,
     "val controls = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(8), dp(4), dp(8), dp(6)); setBackgroundColor(0x99000000.toInt()) }",
