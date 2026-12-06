@@ -21,7 +21,6 @@ for prop, value_type, jvm_name in (
         text = text.replace(declaration, annotation + declaration, 1)
 
 # Inflate PlayerView from XML so Media3 reads surface_type during construction.
-# PlayerView does not expose a public runtime setSurfaceType method.
 layout_dir = root / "app/src/main/res/layout"
 layout_dir.mkdir(parents=True, exist_ok=True)
 (layout_dir / "playmax_media3_player_view.xml").write_text('''<?xml version="1.0" encoding="utf-8"?>
@@ -50,8 +49,11 @@ new = """class Media3VideoLayout(context: Context) : FrameLayout(context) {
         playerView = findViewById(R.id.playmax_media3_player)
         playerView.useController = false
 
-        // Transparent caption background and a raised position improve reading.
+        // Force the app's Netflix-like caption style instead of allowing
+        // embedded subtitle files to restore their own black box/font styling.
         playerView.subtitleView?.apply {
+            setApplyEmbeddedStyles(false)
+            setApplyEmbeddedFontSizes(false)
             setStyle(
                 CaptionStyleCompat(
                     Color.WHITE,
@@ -84,4 +86,4 @@ if "org.videolan" in text.lower() or "libvlc" in text.lower():
     raise SystemExit("LibVLC reference detected in Media3 facade")
 
 facade.write_text(text, encoding="utf-8")
-print("Media3 ExoPlayer Kotlin track-setter signature clash fixed.")
+print("Media3 ExoPlayer caption styling now overrides embedded subtitle styles.")
