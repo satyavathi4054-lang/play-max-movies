@@ -117,7 +117,7 @@ private fun PlayMaxPlayer(url: String, title: String, onBack: () -> Unit) {
         val videoHeight = maxHeight * 0.62f
         Column(Modifier.fillMaxSize().clip(RoundedCornerShape(18.dp)).background(Black).padding(9.dp)) {
             Box(Modifier.fillMaxWidth().height(videoHeight).clip(RoundedCornerShape(14.dp)).background(Color.Black)) {
-                AndroidView(Modifier.fillMaxSize(), factory = { ctx ->
+                AndroidView(modifier = Modifier.fillMaxSize(), factory = { ctx ->
                     PlayerView(ctx).apply {
                         useController = false
                         resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
@@ -163,7 +163,7 @@ private fun PlayMaxPlayer(url: String, title: String, onBack: () -> Unit) {
                     Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth()
                         .background(Color(0xF0000000)).padding(horizontal = 14.dp, vertical = 6.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Slider(Modifier.weight(1f).height(28.dp),
+                            Slider(modifier = Modifier.weight(1f).height(28.dp),
                                 value = if (dragging) slider else progress(position, duration),
                                 onValueChange = { dragging = true; slider = it },
                                 onValueChangeFinished = {
