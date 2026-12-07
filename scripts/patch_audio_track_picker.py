@@ -73,19 +73,6 @@ new = """    private fun selectTrack(type: Int, id: Int) {
         val refs = trackRefs(type)
         val selected = refs.firstOrNull { it.first == id }?.second
         val selectedGroup = selected?.let { player.currentTracks.groups.getOrNull(it.groupIndex) }
-        val selectedFormat = selected?.let { ref ->
-            player.currentTracks.groups.getOrNull(ref.groupIndex)?.getTrackFormat(ref.trackIndex)
-        }
-        if (type == C.TRACK_TYPE_AUDIO && id >= 0 && (selectedFormat?.channelCount ?: 0) > 2) {
-            val wantedLanguage = selectedFormat?.language
-            pendingStereoFallbackId = refs.firstOrNull { (candidateId, ref) ->
-                val format = player.currentTracks.groups.getOrNull(ref.groupIndex)?.getTrackFormat(ref.trackIndex)
-                candidateId != id && (format?.channelCount ?: 0) in 1..2 &&
-                    (wantedLanguage.isNullOrBlank() || format?.language == wantedLanguage)
-            }?.first
-        } else {
-            pendingStereoFallbackId = null
-        }
         val builder = player.trackSelectionParameters.buildUpon()
         if (id < 0) {
             builder.setTrackTypeDisabled(type, true)
